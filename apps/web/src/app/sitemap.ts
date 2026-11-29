@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getAllFixtureSlugsForSitemap, getAllLeagueSlugsForSitemap } from "../lib/queries";
 import { toDateParam } from "../lib/format";
+import { RETIRED_LEAGUE_SLUGS, RETIRED_MATCH_SLUGS } from "../lib/retired-urls";
 
 // A single sitemap file is enough at current volume (dozens of URLs).
 // Next.js supports generateSitemaps() to split into multiple files once
@@ -16,7 +17,10 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.SITE_URL ?? "https://scorelineiq.com";
 
-  const [fixtures, leagues] = await Promise.all([getAllFixtureSlugsForSitemap(), getAllLeagueSlugsForSitemap()]);
+  const [allFixtures, allLeagues] = await Promise.all([getAllFixtureSlugsForSitemap(), getAllLeagueSlugsForSitemap()]);
+  // Retired duplicates redirect elsewhere, so they must not be listed.
+  const fixtures = allFixtures.filter((f) => !RETIRED_MATCH_SLUGS.has(f.slug));
+  const leagues = allLeagues.filter((l) => !RETIRED_LEAGUE_SLUGS.has(l.slug));
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: baseUrl, changeFrequency: "hourly", priority: 1 },
