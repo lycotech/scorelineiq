@@ -2,6 +2,7 @@ import { prisma } from "@scorelineiq/db";
 import { summarizeCoverage, utcDay } from "./coverage";
 import { applyPlan } from "./evaluation-plan";
 import { buildProbabilityReport, type EvalRow } from "./scoring";
+import { EXCLUDE_RETIRED_FIXTURES, EXCLUDE_RETIRED_LEAGUES } from "./retired-urls";
 
 const fixtureListSelect = {
   id: true,
@@ -39,7 +40,7 @@ export async function getUpcomingFixtures(days: number = 2) {
   const end = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
 
   return prisma.fixture.findMany({
-    where: { kickoffAt: { gte: now, lt: end } },
+    where: { kickoffAt: { gte: now, lt: end }, ...EXCLUDE_RETIRED_FIXTURES },
     select: fixtureListSelect,
     orderBy: { kickoffAt: "asc" },
   });
@@ -48,7 +49,7 @@ export async function getUpcomingFixtures(days: number = 2) {
 export async function getFixturesForDate(date: Date) {
   const { start, end } = dayRange(date);
   return prisma.fixture.findMany({
-    where: { kickoffAt: { gte: start, lt: end } },
+    where: { kickoffAt: { gte: start, lt: end }, ...EXCLUDE_RETIRED_FIXTURES },
     select: fixtureListSelect,
     orderBy: { kickoffAt: "asc" },
   });
@@ -84,7 +85,7 @@ export async function getLeagueBySlug(slug: string) {
       },
     }),
     prisma.fixture.findMany({
-      where: { leagueId: league.id, kickoffAt: { gte: new Date() } },
+      where: { leagueId: league.id, kickoffAt: { gte: new Date() }, ...EXCLUDE_RETIRED_FIXTURES },
       select: fixtureListSelect,
       orderBy: { kickoffAt: "asc" },
       take: 20,
@@ -154,6 +155,7 @@ export async function getOtherUpcomingFixturesInLeague(leagueId: string, exclude
       id: { not: excludeFixtureId },
       status: "SCHEDULED",
       kickoffAt: { gte: new Date() },
+      ...EXCLUDE_RETIRED_FIXTURES,
     },
     select: fixtureListSelect,
     orderBy: { kickoffAt: "asc" },
@@ -163,6 +165,7 @@ export async function getOtherUpcomingFixturesInLeague(leagueId: string, exclude
 
 export async function getAllLeaguesWithUpcomingCounts() {
   const leagues = await prisma.league.findMany({
+    where: EXCLUDE_RETIRED_LEAGUES,
     select: {
       id: true,
       name: true,
@@ -379,7 +382,7 @@ export async function getProbabilityReport() {
 export async function getCoverage(from: Date, to: Date) {
   const [fixtures, providerRows] = await Promise.all([
     prisma.fixture.findMany({
-      where: { kickoffAt: { gte: from, lt: to } },
+      where: { kickoffAt: { gte: from, lt: to }, ...EXCLUDE_RETIRED_FIXTURES },
       select: {
         kickoffAt: true,
         status: true,

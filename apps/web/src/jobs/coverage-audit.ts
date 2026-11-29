@@ -10,6 +10,7 @@
 //    match the provider lists that we don't have. Matches that merely
 //    have no prediction are logged but not treated as faults — a team
 //    with no synced stats legitimately shows "prediction pending".
+import { EXCLUDE_RETIRED_FIXTURES } from "../lib/retired-urls";
 import { prisma } from "@scorelineiq/db";
 import { runJob } from "../lib/job-runner";
 import { fetchMatches, formatDate } from "../lib/football-data";
@@ -74,7 +75,7 @@ async function main() {
   const from = dayStart(utcDay(new Date(now.getTime() - LOOKBACK_DAYS * DAY_MS)));
   const [fixtures, providerRows] = await Promise.all([
     prisma.fixture.findMany({
-      where: { kickoffAt: { gte: from } },
+      where: { kickoffAt: { gte: from }, ...EXCLUDE_RETIRED_FIXTURES },
       select: {
         kickoffAt: true,
         status: true,
