@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getLeagueBySlug } from "../../../lib/queries";
@@ -121,7 +122,9 @@ export default async function LeagueHubPage({ params }: PageProps) {
               <tbody>
                 {teams.map((team) => (
                   <tr key={team.id} className="border-t border-border odd:bg-white even:bg-background/60">
-                    <td className="py-2 pl-4 pr-2 font-medium">{team.name}</td>
+                    <td className="py-2 pl-4 pr-2 font-medium">
+                      <Link href={`/team/${team.slug}`} className="hover:underline">{team.name}</Link>
+                    </td>
                     <td className="px-2 text-right">{team.played}</td>
                     <td className="px-2 text-right">{team.won}</td>
                     <td className="px-2 text-right">{team.draw}</td>

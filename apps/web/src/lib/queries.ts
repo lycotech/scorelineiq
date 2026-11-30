@@ -3,6 +3,7 @@ import { summarizeCoverage, utcDay } from "./coverage";
 import { applyPlan } from "./evaluation-plan";
 import { buildProbabilityReport, type EvalRow } from "./scoring";
 import { EXCLUDE_RETIRED_FIXTURES, EXCLUDE_RETIRED_LEAGUES } from "./retired-urls";
+import { isTeamPageEligible } from "./team-pages";
 
 const fixtureListSelect = {
   id: true,
@@ -97,6 +98,103 @@ export async function getLeagueBySlug(slug: string) {
   ]);
 
   return { league, teams, fixtures, accuracy };
+}
+
+// Everything a /team/<slug> page needs. Returns null if the team doesn't
+// exist or isn't eligible for a page (see isTeamPageEligible), which the
+// page turns into a 404 rather than rendering a thin page.
+export async function getTeamBySlug(slug: string) {
+  const team = await prisma.team.findUnique({
+    where: { slug },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      played: true,
+      won: true,
+      draw: true,
+      lost: true,
+      goalsFor: true,
+      goalsAgainst: true,
+      points: true,
+      eloRating: true,
+      league: { select: { id: true, name: true, slug: true, country: true } },
+    },
+  });
+  if (!team || !isTeamPageEligible({ played: team.played, leagueName: team.league.name })) return null;
+
+  const involvesTeam = { OR: [{ homeTeamId: team.id }, { awayTeamId: team.id }] };
+  const now = new Date();
+
+  const [leagueTeams, upcoming, recentRaw] = await Promise.all([
+    prisma.team.findMany({
+      where: { leagueId: team.league.id, played: { not: null } },
+      orderBy: [{ points: "desc" }, { goalsFor: "desc" }],
+      select: { id: true, played: true, goalsFor: true, eloRating: true },
+    }),
+    prisma.fixture.findMany({
+      where: { ...involvesTeam, kickoffAt: { gte: now }, ...EXCLUDE_RETIRED_FIXTURES },
+      select: fixtureListSelect,
+      orderBy: { kickoffAt: "asc" },
+      take: 5,
+    }),
+    prisma.fixture.findMany({
+      where: { ...involvesTeam, kickoffAt: { lt: now }, result: { isNot: null }, ...EXCLUDE_RETIRED_FIXTURES },
+      select: {
+        slug: true,
+        kickoffAt: true,
+        homeTeamId: true,
+        homeTeam: { select: { name: true } },
+        awayTeam: { select: { name: true } },
+        result: { select: { homeScore: true, awayScore: true } },
+      },
+      orderBy: { kickoffAt: "desc" },
+      take: 8,
+    }),
+  ]);
+
+  const leagueRank = leagueTeams.findIndex((t) => t.id === team.id);
+  const byElo = [...leagueTeams].sort((a, b) => b.eloRating - a.eloRating);
+  const eloRank = byElo.findIndex((t) => t.id === team.id);
+  const goalRates = leagueTeams
+    .filter((t) => t.played && t.goalsFor !== null)
+    .map((t) => (t.goalsFor as number) / (t.played as number));
+
+  const recent = recentRaw.flatMap((f) => {
+    if (!f.result) return [];
+    const isHome = f.homeTeamId === team.id;
+    return [
+      {
+        slug: f.slug,
+        kickoffAt: f.kickoffAt,
+        isHome,
+        opponent: isHome ? f.awayTeam.name : f.homeTeam.name,
+        scored: isHome ? f.result.homeScore : f.result.awayScore,
+        conceded: isHome ? f.result.awayScore : f.result.homeScore,
+      },
+    ];
+  });
+
+  return {
+    team,
+    upcoming,
+    recent,
+    leagueRank: leagueRank >= 0 ? leagueRank + 1 : null,
+    eloRank: eloRank >= 0 ? eloRank + 1 : null,
+    leagueSize: leagueTeams.length,
+    leagueAvgGoalsPerGame: goalRates.length > 0 ? goalRates.reduce((a, b) => a + b, 0) / goalRates.length : null,
+  };
+}
+
+// Team pages that exist, for the sitemap.
+export async function getAllTeamSlugsForSitemap() {
+  const teams = await prisma.team.findMany({
+    where: { played: { gte: 1 }, league: EXCLUDE_RETIRED_LEAGUES },
+    select: { slug: true, updatedAt: true, played: true, league: { select: { name: true } } },
+  });
+  return teams
+    .filter((t) => isTeamPageEligible({ played: t.played, leagueName: t.league.name }))
+    .map((t) => ({ slug: t.slug, updatedAt: t.updatedAt }));
 }
 
 export async function getFixtureBySlug(slug: string) {

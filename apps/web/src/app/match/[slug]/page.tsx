@@ -6,6 +6,7 @@ import { generateMatchNarrative } from "../../../lib/narrative";
 import { formatKickoff, formatPercent, toDateParam, formatDateHeading } from "../../../lib/format";
 import { AdSlot } from "../../../components/AdSlot";
 import { FixtureTable } from "../../../components/FixtureTable";
+import { TeamName } from "../../../components/TeamName";
 import { splitPercents } from "../../../lib/prediction-display";
 
 export const revalidate = 300;
@@ -132,7 +133,8 @@ export default async function MatchPage({ params }: PageProps) {
 
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">
-          {fixture.homeTeam.name} vs {fixture.awayTeam.name}
+          <TeamName team={fixture.homeTeam} leagueName={fixture.league.name} /> vs{" "}
+          <TeamName team={fixture.awayTeam} leagueName={fixture.league.name} />
         </h1>
         <p className="mt-1 text-sm text-zinc-500">
           {fixture.league.name} &middot; {formatKickoff(fixture.kickoffAt)}
