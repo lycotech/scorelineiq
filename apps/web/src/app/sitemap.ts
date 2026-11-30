@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getAllFixtureSlugsForSitemap, getAllLeagueSlugsForSitemap } from "../lib/queries";
+import { getAllFixtureSlugsForSitemap, getAllLeagueSlugsForSitemap, getAllTeamSlugsForSitemap } from "../lib/queries";
 import { toDateParam } from "../lib/format";
 import { RETIRED_LEAGUE_SLUGS, RETIRED_MATCH_SLUGS } from "../lib/retired-urls";
 
@@ -17,7 +17,11 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.SITE_URL ?? "https://scorelineiq.com";
 
-  const [allFixtures, allLeagues] = await Promise.all([getAllFixtureSlugsForSitemap(), getAllLeagueSlugsForSitemap()]);
+  const [allFixtures, allLeagues, teams] = await Promise.all([
+    getAllFixtureSlugsForSitemap(),
+    getAllLeagueSlugsForSitemap(),
+    getAllTeamSlugsForSitemap(),
+  ]);
   // Retired duplicates redirect elsewhere, so they must not be listed.
   const fixtures = allFixtures.filter((f) => !RETIRED_MATCH_SLUGS.has(f.slug));
   const leagues = allLeagues.filter((l) => !RETIRED_LEAGUE_SLUGS.has(l.slug));
@@ -39,6 +43,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  const teamRoutes: MetadataRoute.Sitemap = teams.map((team) => ({
+    url: `${baseUrl}/team/${team.slug}`,
+    lastModified: team.updatedAt,
+    changeFrequency: "daily",
+    priority: 0.6,
+  }));
+
   const matchRoutes: MetadataRoute.Sitemap = fixtures.map((fixture) => ({
     url: `${baseUrl}/match/${fixture.slug}`,
     lastModified: fixture.updatedAt,
@@ -53,5 +64,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticRoutes, ...leagueRoutes, ...matchRoutes, ...dayArchiveRoutes];
+  return [...staticRoutes, ...leagueRoutes, ...teamRoutes, ...matchRoutes, ...dayArchiveRoutes];
 }
