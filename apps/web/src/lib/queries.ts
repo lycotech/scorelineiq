@@ -3,6 +3,7 @@ import { summarizeCoverage, utcDay } from "./coverage";
 import { applyPlan } from "./evaluation-plan";
 import { buildProbabilityReport, type EvalRow } from "./scoring";
 import { EXCLUDE_RETIRED_FIXTURES, EXCLUDE_RETIRED_LEAGUES } from "./retired-urls";
+import { isPlaceholderLeagueName } from "./league-names";
 
 const fixtureListSelect = {
   id: true,
@@ -175,7 +176,10 @@ export async function getAllLeaguesWithUpcomingCounts() {
     },
     orderBy: { name: "asc" },
   });
-  return leagues;
+  // Leagues still carrying a placeholder name ("League #110") are kept out of
+  // the footer and home-page league lists. Their pages still work; they just
+  // aren't advertised until someone gives them a real name (see name-leagues).
+  return leagues.filter((league) => !isPlaceholderLeagueName(league.name));
 }
 
 export async function getAccuracyOverview() {
