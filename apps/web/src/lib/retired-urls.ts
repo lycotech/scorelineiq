@@ -23,3 +23,8 @@ export const RETIRED_LEAGUE_REDIRECTS: ReadonlyArray<readonly [from: string, to:
 
 export const RETIRED_MATCH_SLUGS: ReadonlySet<string> = new Set(RETIRED_MATCH_REDIRECTS.map(([from]) => from));
 export const RETIRED_LEAGUE_SLUGS: ReadonlySet<string> = new Set(RETIRED_LEAGUE_REDIRECTS.map(([from]) => from));
+
+// Prisma `where` fragments that keep retired duplicates out of public lists,
+// the coverage figures and the audit (they would double-count real matches).
+export const EXCLUDE_RETIRED_FIXTURES = { slug: { notIn: [...RETIRED_MATCH_SLUGS] } };
+export const EXCLUDE_RETIRED_LEAGUES = { slug: { notIn: [...RETIRED_LEAGUE_SLUGS] } };
