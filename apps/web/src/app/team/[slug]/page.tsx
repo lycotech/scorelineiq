@@ -34,7 +34,7 @@ export default async function TeamPage({ params }: PageProps) {
   const data = await getTeamBySlug(slug);
   if (!data) notFound();
 
-  const { team, upcoming, recent, leagueRank, eloRank, leagueSize, leagueAvgGoalsPerGame } = data;
+  const { team, upcoming, recent, split, splitMatchCount, modelRecord, leagueRank, eloRank, leagueSize, leagueAvgGoalsPerGame } = data;
 
   const summary = buildTeamSummary({
     name: team.name,
@@ -117,6 +117,60 @@ export default async function TeamPage({ params }: PageProps) {
           ))}
         </div>
       </section>
+
+      {splitMatchCount >= 2 && (
+        <section>
+          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-primary">Home and away</h2>
+          <p className="mb-3 text-xs text-zinc-500">
+            From the {splitMatchCount} finished matches we hold for {team.name}, across all competitions.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full min-w-[420px] text-sm">
+              <thead>
+                <tr className="text-left text-xs text-zinc-500">
+                  <th className="py-2 pl-4 pr-2 font-medium"></th>
+                  <th className="px-2 py-2 font-medium">P</th>
+                  <th className="px-2 py-2 font-medium">W</th>
+                  <th className="px-2 py-2 font-medium">D</th>
+                  <th className="px-2 py-2 font-medium">L</th>
+                  <th className="px-2 py-2 font-medium">GF</th>
+                  <th className="py-2 pl-2 pr-4 font-medium">GA</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(
+                  [
+                    ["Home", split.home],
+                    ["Away", split.away],
+                  ] as const
+                ).map(([label, r]) => (
+                  <tr key={label} className="border-t border-border">
+                    <td className="py-2 pl-4 pr-2 font-medium">{label}</td>
+                    <td className="px-2 py-2">{r.played}</td>
+                    <td className="px-2 py-2">{r.won}</td>
+                    <td className="px-2 py-2">{r.drawn}</td>
+                    <td className="px-2 py-2">{r.lost}</td>
+                    <td className="px-2 py-2">{r.goalsFor}</td>
+                    <td className="py-2 pl-2 pr-4">{r.goalsAgainst}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {modelRecord && (
+        <section>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">Model record</h2>
+          <p className="text-sm text-zinc-700">
+            Our recorded pre-kickoff 1X2 call matched the result in {modelRecord.matched} of {modelRecord.total}{" "}
+            {team.name} matches since the prediction record began. A small sample, so treat it as context, not a
+            trend. See the full{" "}
+            <Link href="/history" className="underline">prediction history</Link>.
+          </p>
+        </section>
+      )}
 
       <section>
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">Recent results</h2>

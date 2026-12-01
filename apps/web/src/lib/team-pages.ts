@@ -123,3 +123,58 @@ export function buildTeamSummary(t: TeamSummaryInput): string[] {
 
   return out;
 }
+
+// ---- Home / away split and model record (computed from stored matches) ----
+
+export interface TeamMatch {
+  isHome: boolean;
+  scored: number;
+  conceded: number;
+}
+
+export interface SplitRecord {
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  goalsFor: number;
+  goalsAgainst: number;
+}
+
+export function homeAwaySplit(matches: TeamMatch[]): { home: SplitRecord; away: SplitRecord } {
+  const blank = (): SplitRecord => ({ played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0 });
+  const out = { home: blank(), away: blank() };
+  for (const m of matches) {
+    const r = m.isHome ? out.home : out.away;
+    r.played += 1;
+    r.goalsFor += m.scored;
+    r.goalsAgainst += m.conceded;
+    if (m.scored > m.conceded) r.won += 1;
+    else if (m.scored === m.conceded) r.drawn += 1;
+    else r.lost += 1;
+  }
+  return out;
+}
+
+// Below this many scored matches the share is noise, so no model-record
+// section is shown for the team at all.
+export const MIN_MODEL_RECORD_MATCHES = 3;
+
+export type OneXTwo = "HOME_WIN" | "DRAW" | "AWAY_WIN";
+
+export function predictedOneXTwo(p: { home: number; draw: number; away: number }): OneXTwo {
+  const max = Math.max(p.home, p.draw, p.away);
+  if (max === p.home) return "HOME_WIN";
+  if (max === p.draw) return "DRAW";
+  return "AWAY_WIN";
+}
+
+// Counts how often the pre-kickoff 1X2 call matched the real result, over
+// matches that have both a recorded pre-kickoff prediction and a result.
+// Returns null when the sample is too small to show.
+export function modelRecord(
+  items: Array<{ predicted: OneXTwo; actual: OneXTwo }>,
+): { total: number; matched: number } | null {
+  if (items.length < MIN_MODEL_RECORD_MATCHES) return null;
+  return { total: items.length, matched: items.filter((i) => i.predicted === i.actual).length };
+}
