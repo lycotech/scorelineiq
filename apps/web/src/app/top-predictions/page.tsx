@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getUpcomingFixtures, getPredictionHistory } from "../../lib/queries";
-import { pickTopFixtures } from "../../lib/top-predictions";
+import { pickTopFixtures } from "../../lib/top-picks";
 import { topPercent } from "../../lib/prediction-display";
 import { formatShortDate } from "../../lib/format";
 import { FixtureTable } from "../../components/FixtureTable";
