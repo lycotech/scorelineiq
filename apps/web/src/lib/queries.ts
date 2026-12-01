@@ -324,6 +324,40 @@ export async function getAccuracyOverview() {
   };
 }
 
+// Finished meetings between two teams before a given kickoff, newest first.
+export async function getPreviousMeetings(teamAId: string, teamBId: string, before: Date, limit = 5) {
+  const rows = await prisma.fixture.findMany({
+    where: {
+      kickoffAt: { lt: before },
+      result: { isNot: null },
+      OR: [
+        { homeTeamId: teamAId, awayTeamId: teamBId },
+        { homeTeamId: teamBId, awayTeamId: teamAId },
+      ],
+      ...EXCLUDE_RETIRED_FIXTURES,
+    },
+    select: {
+      slug: true,
+      kickoffAt: true,
+      homeTeamId: true,
+      homeTeam: { select: { name: true } },
+      awayTeam: { select: { name: true } },
+      result: { select: { homeScore: true, awayScore: true } },
+    },
+    orderBy: { kickoffAt: "desc" },
+    take: limit,
+  });
+  return rows.flatMap((r) => (r.result ? [{ ...r, result: r.result }] : []));
+}
+
+// The published all-time 1X2 figure for one league (same source as /accuracy).
+export async function getLeagueOneXTwoAccuracy(leagueId: string) {
+  return prisma.accuracyStat.findFirst({
+    where: { leagueId, market: "1X2", windowLabel: "ALL_TIME" },
+    select: { totalCount: true, hitCount: true, hitRate: true },
+  });
+}
+
 export async function getAdminFixtures() {
   const now = new Date();
   const start = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000);
