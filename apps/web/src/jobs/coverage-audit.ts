@@ -14,7 +14,7 @@ import { EXCLUDE_RETIRED_FIXTURES } from "../lib/retired-urls";
 import { prisma } from "@scorelineiq/db";
 import { runJob } from "../lib/job-runner";
 import { fetchMatches, formatDate } from "../lib/football-data";
-import { findPipelineProblems, summarizeCoverage, totalCoverage, utcDay } from "../lib/coverage";
+import { daysInRecord, findPipelineProblems, summarizeCoverage, totalCoverage, utcDay } from "../lib/coverage";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Provider window = LOOKBACK_DAYS back + 1 day forward = 9 days, the same
@@ -73,7 +73,7 @@ async function main() {
   const daysChecked = await reconcileWithProvider(now);
 
   const from = dayStart(utcDay(new Date(now.getTime() - LOOKBACK_DAYS * DAY_MS)));
-  const [fixtures, providerRows] = await Promise.all([
+  const [fixtures, providerRows, snapshotBounds] = await Promise.all([
     prisma.fixture.findMany({
       where: { kickoffAt: { gte: from }, ...EXCLUDE_RETIRED_FIXTURES },
       select: {
@@ -84,6 +84,7 @@ async function main() {
       },
     }),
     prisma.coverageDay.findMany({ where: { day: { gte: from } } }),
+    prisma.predictionSnapshot.aggregate({ _min: { createdAt: true } }),
   ]);
 
   const days = summarizeCoverage(
@@ -101,12 +102,18 @@ async function main() {
     })),
     now,
   );
-  const totals = totalCoverage(days);
+  // Totals cover only days inside the public record (same window as
+  // /history); pipeline faults below are still checked over every day.
+  const recordDays = daysInRecord(days, snapshotBounds._min.createdAt);
+  const totals = totalCoverage(recordDays);
+  const recordStartedAt = snapshotBounds._min.createdAt;
+  const recordFrom = recordStartedAt ? utcDay(recordStartedAt) : "n/a";
 
   console.log(
-    `[coverage-audit] last ${LOOKBACK_DAYS} days (${daysChecked} days checked): ${totals.due} matches due, ` +
-      `${totals.predicted} predicted before kickoff, ${totals.notPredicted} not predicted, ` +
-      `${totals.graded} graded, ${totals.awaitingResult} awaiting result (${totals.staleUngraded} stale)`,
+    `[coverage-audit] record window from ${recordFrom} (${recordDays.length} days; ${daysChecked} days checked with the provider): ` +
+      `${totals.due} matches due, ${totals.predicted} predicted before kickoff, ` +
+      `${totals.notPredicted} not predicted, ${totals.graded} graded, ` +
+      `${totals.awaitingResult} awaiting result (${totals.staleUngraded} stale)`,
   );
   if (totals.notPredicted > 0) {
     console.warn(`[coverage-audit] ${totals.notPredicted} match(es) had no pre-kickoff prediction (disclosed on /history)`);
