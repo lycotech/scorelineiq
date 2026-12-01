@@ -57,6 +57,18 @@ export async function getFixturesForDate(date: Date) {
   });
 }
 
+// The next fixtures after the given day, used to fill the home page when
+// today is quiet. Real stored fixtures only; nothing is invented.
+export async function getFixturesAfterDate(date: Date, limit: number) {
+  const { end } = dayRange(date);
+  return prisma.fixture.findMany({
+    where: { kickoffAt: { gte: end }, ...EXCLUDE_RETIRED_FIXTURES },
+    select: fixtureListSelect,
+    orderBy: { kickoffAt: "asc" },
+    take: limit,
+  });
+}
+
 export async function getLeagueBySlug(slug: string) {
   const league = await prisma.league.findUnique({
     where: { slug },
