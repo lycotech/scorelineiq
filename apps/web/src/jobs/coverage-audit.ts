@@ -110,7 +110,7 @@ async function main() {
   const recordFrom = recordStartedAt ? utcDay(recordStartedAt) : "n/a";
 
   console.log(
-    `[coverage-audit] record window from ${recordFrom} (${recordDays.length} days; ${daysChecked} days checked with the provider): ` +
+    `[coverage-audit] record window from ${recordFrom} (${recordDays.filter((d) => d.due > 0).length} days with matches due; ${daysChecked} days checked with the provider): ` +
       `${totals.due} matches due, ${totals.predicted} predicted before kickoff, ` +
       `${totals.notPredicted} not predicted, ${totals.graded} graded, ` +
       `${totals.awaitingResult} awaiting result (${totals.staleUngraded} stale)`,
