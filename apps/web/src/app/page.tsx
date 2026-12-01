@@ -1,7 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getFixturesForDate, getAllLeaguesWithUpcomingCounts, getAccuracyOverview } from "../lib/queries";
+import {
+  getFixturesForDate,
+  getFixturesAfterDate,
+  getAllLeaguesWithUpcomingCounts,
+  getAccuracyOverview,
+} from "../lib/queries";
+import { isQuietDay, NEXT_MATCHES_LIMIT } from "../lib/quiet-day";
 import { formatRelativeTime } from "../lib/format";
 import { DayTabs } from "../components/DayTabs";
 import { FixtureTable, predictedOutcome, outcomeLabel } from "../components/FixtureTable";
@@ -86,6 +92,7 @@ export default async function Home() {
   ]);
 
   const statsBarData = buildStatsBarData(fixtures, accuracy);
+  const nextFixtures = isQuietDay(fixtures.length) ? await getFixturesAfterDate(today, NEXT_MATCHES_LIMIT) : [];
 
   const latestGeneratedAt = fixtures.reduce<Date | null>((latest, f) => {
     const generatedAt = f.prediction?.generatedAt ?? null;
@@ -129,6 +136,16 @@ export default async function Home() {
           <FixtureTable fixtures={fixtures} />
         )}
       </div>
+
+      {nextFixtures.length > 0 && (
+        <div>
+          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-tertiary">Coming up next</h2>
+          <p className="mb-3 text-sm text-tertiary">
+            Few matches are scheduled today, so here are the next fixtures with predictions.
+          </p>
+          <FixtureTable fixtures={nextFixtures} />
+        </div>
+      )}
 
       {leagues.length > 0 && (
         <section id="leagues-we-track" className="scroll-mt-4">
