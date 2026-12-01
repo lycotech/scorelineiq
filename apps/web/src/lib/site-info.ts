@@ -6,9 +6,10 @@
 export const SITE_INFO = {
   // Legal name of the person or company operating ScorelineIQ.
   operatorName: null as string | null,
-  // Where the operator is registered, e.g. "Lagos, Nigeria". Optional.
+  // Where the operator is registered, e.g. a city and country. Optional.
   operatorLocation: null as string | null,
   contactEmail: "hello@scorelineiq.com",
-  // Minimum age to gamble in the target country (Nigeria).
+  // ScorelineIQ's own minimum age. The legal gambling age varies by country
+  // (18 in most, higher in some), and the page says so.
   minimumAge: 18,
 } as const;

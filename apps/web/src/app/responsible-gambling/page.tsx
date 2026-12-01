@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { SITE_INFO } from "../../lib/site-info";
 
-const DESCRIPTION = `ScorelineIQ publishes statistical football analysis, not betting advice, and is for adults aged ${SITE_INFO.minimumAge} and over. Tips for staying in control and where to find help in Nigeria.`;
+const DESCRIPTION = `ScorelineIQ publishes statistical football analysis, not betting advice, and is for adults aged ${SITE_INFO.minimumAge} and over. Gambling laws and age limits differ by country. Tips for staying in control and where to find help.`;
 
 export const metadata: Metadata = {
   title: "Responsible gambling",
@@ -20,8 +20,11 @@ export default function ResponsibleGamblingPage() {
       <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">Responsible gambling</h1>
 
       <p className="rounded-lg border border-border bg-surface p-4 font-medium text-zinc-900">
-        You must be {minimumAge} or over to gamble in Nigeria. If you are under {minimumAge}, please
-        do not use any bookmaker or betting site, and do not follow links to them from here.
+        You must be {minimumAge} or over to use this site&apos;s betting-related content, and at least
+        the legal gambling age where you live — which is higher than {minimumAge} in some countries.
+        Gambling is restricted or illegal in some places; it is your responsibility to know the rules
+        where you are. If you are under age, please do not use any bookmaker or betting site, and do
+        not follow links to them from here.
       </p>
 
       <h2 className={H2}>What ScorelineIQ is — and isn&apos;t</h2>
@@ -46,15 +49,15 @@ export default function ResponsibleGamblingPage() {
       <p>
         ScorelineIQ is funded by advertising and, where clearly labelled, links to bookmakers for
         which we may earn a commission. These links are separate from our predictions: we do not
-        adjust any prediction to favour a bookmaker or an outcome. We can&apos;t check an
-        operator&apos;s licence in your state, so make sure any operator you use is licensed to
-        operate where you live before you open an account.
+        adjust any prediction to favour a bookmaker or an outcome. ScorelineIQ is read in many
+        countries and we can&apos;t check whether an operator is licensed where you live, so make sure
+        any operator you use is licensed and legal in your country before you open an account.
       </p>
 
       <h2 className={H2}>Staying in control</h2>
       <p>If you choose to gamble, these habits help keep it entertainment and nothing more:</p>
       <ul className="flex list-disc flex-col gap-1.5 pl-5">
-        <li>Only stake money you can afford to lose. Never use rent, school fees, food, transport, business or savings money.</li>
+        <li>Only stake money you can afford to lose. Never use money needed for rent, food, bills, work or savings.</li>
         <li>Decide your limit — time and money — before you start, and stick to it.</li>
         <li>Never chase losses. A loss does not make the next result more likely to go your way.</li>
         <li>Never borrow money, or use loans or credit, to gamble.</li>
@@ -73,27 +76,25 @@ export default function ResponsibleGamblingPage() {
         <li>Neglecting work, studies or family because of gambling.</li>
       </ul>
 
-      <h2 className={H2}>Where to get help in Nigeria</h2>
+      <h2 className={H2}>Where to get help</h2>
       <p>
         If gambling is affecting your money, relationships or wellbeing, you are not alone and help
         is available. You can:
       </p>
       <ul className="flex list-disc flex-col gap-1.5 pl-5">
         <li>
-          Contact{" "}
-          <a href="https://gamblealert.org" className="underline" rel="noopener noreferrer" target="_blank">
-            Gamble Alert
-          </a>
-          , an independent non-profit that offers support to people affected by gambling in Nigeria.
-        </li>
-        <li>
-          Use the free online support and self-help tools at{" "}
+          Use the free online advice, chat and self-help tools at{" "}
           <a href="https://www.gamblingtherapy.org" className="underline" rel="noopener noreferrer" target="_blank">
             Gambling Therapy
           </a>
-          , which is available worldwide.
+          , an international service for people anywhere in the world.
         </li>
-        <li>Talk to someone you trust — a friend, family member, faith leader or colleague.</li>
+        <li>
+          Search for your country&apos;s national problem-gambling helpline or support charity — most
+          countries with legal gambling have one — and check the licensing regulator&apos;s website
+          for how to complain or self-exclude.
+        </li>
+        <li>Talk to someone you trust — a friend, family member or colleague.</li>
         <li>Speak to a doctor or a mental-health professional, especially if you feel low or hopeless.</li>
       </ul>
       <p>
