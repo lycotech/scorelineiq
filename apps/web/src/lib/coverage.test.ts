@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  daysInRecord,
   findPipelineProblems,
   summarizeCoverage,
   totalCoverage,
@@ -112,4 +113,14 @@ test("pipeline problems: stale ungraded and missing-from-DB are flagged; merely 
   assert.ok(problems.some((s) => s.includes("no result recorded")));
   assert.ok(problems.some((s) => s.includes("not in our database")));
   assert.deepEqual(findPipelineProblems(summarizeCoverage([fx("2027-03-09T15:00:00Z", { hasSnapshot: false })], [], now)), []);
+});
+
+test("daysInRecord drops days before the first snapshot and keeps the start day", () => {
+  const days = [{ day: "2026-11-30" }, { day: "2026-11-28" }, { day: "2026-11-27" }];
+  const kept = daysInRecord(days, new Date("2026-11-28T06:30:00Z"));
+  assert.deepEqual(kept.map((d) => d.day), ["2026-11-30", "2026-11-28"]);
+});
+
+test("daysInRecord is empty when no snapshot exists yet", () => {
+  assert.deepEqual(daysInRecord([{ day: "2026-11-30" }], null), []);
 });

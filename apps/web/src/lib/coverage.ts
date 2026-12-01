@@ -67,6 +67,15 @@ export function utcDay(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+// Days before the first recorded pre-kickoff snapshot predate the public
+// record, so they are left out of the coverage totals (same rule as
+// /history). With no snapshots yet, nothing is in the record.
+export function daysInRecord<T extends { day: string }>(days: T[], recordStartedAt: Date | null): T[] {
+  if (!recordStartedAt) return [];
+  const recordDay = utcDay(recordStartedAt);
+  return days.filter((d) => d.day >= recordDay);
+}
+
 export function summarizeCoverage(
   fixtures: CoverageFixture[],
   providerDays: ProviderDay[],
