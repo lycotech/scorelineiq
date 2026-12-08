@@ -11,7 +11,7 @@ export default function TermsPage() {
     <article className="flex max-w-2xl flex-col gap-4 text-sm leading-relaxed text-zinc-700">
       <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">Terms of use</h1>
 
-      <p>Last updated: this is an early, pre-launch version of the site and these terms will be reviewed before public launch.</p>
+      <p>Last updated: 8 December 2026.</p>
 
       <h2 className="mt-2 text-lg font-semibold text-zinc-950">Statistical analysis, not advice</h2>
       <p>
@@ -44,6 +44,12 @@ export default function TermsPage() {
 
       <h2 className="mt-2 text-lg font-semibold text-zinc-950">Changes</h2>
       <p>We may update these terms as the site develops. Continued use of the site means you accept the current version.</p>
+
+      <h2 className="mt-2 text-lg font-semibold text-zinc-950">Contact</h2>
+      <p>
+        Questions about these terms: email{" "}
+        <a href="mailto:hello@scorelineiq.com" className="underline">hello@scorelineiq.com</a>.
+      </p>
     </article>
   );
 }
