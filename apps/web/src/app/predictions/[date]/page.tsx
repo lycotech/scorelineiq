@@ -4,6 +4,7 @@ import { getFixturesForDate } from "../../../lib/queries";
 import { formatDateHeading, parseDateParam, toDateParam } from "../../../lib/format";
 import { DayTabs } from "../../../components/DayTabs";
 import { FixtureTable } from "../../../components/FixtureTable";
+import { isDateIndexable, NOINDEX } from "../../../lib/indexing";
 import { AdSlot } from "../../../components/AdSlot";
 
 export const revalidate = 900;
@@ -12,6 +13,7 @@ interface PageProps {
   params: Promise<{ date: string }>;
 }
 
+// Pages with no predictions are kept out of search results (see lib/indexing).
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { date } = await params;
   const parsed = parseDateParam(date);
@@ -24,11 +26,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // (confirmed: same fixture set both ways). Point search engines at
   // "/" as the canonical version rather than self-canonicalizing.
   const isToday = date === toDateParam(new Date());
+  const indexable = isDateIndexable(
+    (await getFixturesForDate(parsed)).map((f) => ({ leagueName: f.league.name, hasPrediction: f.prediction !== null })),
+  );
 
   return {
     title,
     description,
     alternates: { canonical: isToday ? "/" : `/predictions/${date}` },
+    ...(indexable ? {} : { robots: NOINDEX }),
     openGraph: { title, description },
     twitter: { card: "summary_large_image", title, description },
   };

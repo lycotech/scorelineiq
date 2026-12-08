@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getLeagueBySlug } from "../../../lib/queries";
 import { formatPercent } from "../../../lib/format";
+import { isLeagueIndexable, NOINDEX } from "../../../lib/indexing";
 import { FixtureTable } from "../../../components/FixtureTable";
 import { AdSlot } from "../../../components/AdSlot";
 
@@ -29,6 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title,
     description,
     alternates: { canonical: `/league/${slug}` },
+    ...(isLeagueIndexable(data.league.name) ? {} : { robots: NOINDEX }),
     openGraph: { title, description },
     twitter: { card: "summary_large_image", title, description },
   };
