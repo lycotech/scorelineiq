@@ -10,6 +10,7 @@ import {
 import { summarizeHeadToHead } from "../../../lib/head-to-head";
 import { generateMatchNarrative } from "../../../lib/narrative";
 import { formatKickoff, formatPercent, formatShortDate, toDateParam, formatDateHeading } from "../../../lib/format";
+import { isMatchIndexable, NOINDEX } from "../../../lib/indexing";
 import { AdSlot } from "../../../components/AdSlot";
 import { FixtureTable } from "../../../components/FixtureTable";
 import { TeamName } from "../../../components/TeamName";
@@ -28,10 +29,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const title = `${fixture.homeTeam.name} vs ${fixture.awayTeam.name} prediction`;
   const description = `${title} — 1X2, correct score, over/under 2.5 and BTTS predictions for this ${fixture.league.name} fixture.`;
+  const indexable = isMatchIndexable({
+    leagueName: fixture.league.name,
+    hasPrediction: fixture.prediction !== null,
+    homePlayed: fixture.homeTeam.played,
+    awayPlayed: fixture.awayTeam.played,
+  });
   return {
     title,
     description,
     alternates: { canonical: `/match/${slug}` },
+    ...(indexable ? {} : { robots: NOINDEX }),
     openGraph: { title, description },
     twitter: { card: "summary_large_image", title, description },
   };

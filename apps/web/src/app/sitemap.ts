@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getAllFixtureSlugsForSitemap, getAllLeagueSlugsForSitemap, getAllTeamSlugsForSitemap } from "../lib/queries";
 import { toDateParam } from "../lib/format";
+import { isDateIndexable, isLeagueIndexable, isMatchIndexable } from "../lib/indexing";
 import { RETIRED_LEAGUE_SLUGS, RETIRED_MATCH_SLUGS } from "../lib/retired-urls";
 
 // A single sitemap file is enough at current volume (dozens of URLs).
@@ -23,8 +24,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getAllTeamSlugsForSitemap(),
   ]);
   // Retired duplicates redirect elsewhere, so they must not be listed.
-  const fixtures = allFixtures.filter((f) => !RETIRED_MATCH_SLUGS.has(f.slug));
-  const leagues = allLeagues.filter((l) => !RETIRED_LEAGUE_SLUGS.has(l.slug));
+  const liveFixtures = allFixtures.filter((f) => !RETIRED_MATCH_SLUGS.has(f.slug));
+  // Pages marked noindex (see lib/indexing) are not listed either.
+  const fixtures = liveFixtures.filter((f) =>
+    isMatchIndexable({
+      leagueName: f.league.name,
+      hasPrediction: f.prediction !== null,
+      homePlayed: f.homeTeam.played,
+      awayPlayed: f.awayTeam.played,
+    }),
+  );
+  const leagues = allLeagues.filter((l) => !RETIRED_LEAGUE_SLUGS.has(l.slug) && isLeagueIndexable(l.name));
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: baseUrl, changeFrequency: "hourly", priority: 1 },
@@ -57,7 +67,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  const dayArchiveDates = [...new Set(fixtures.map((f) => toDateParam(f.kickoffAt)))];
+  const dayArchiveDates = [
+    ...new Set(
+      liveFixtures
+        .filter((f) => isDateIndexable([{ leagueName: f.league.name, hasPrediction: f.prediction !== null }]))
+        .map((f) => toDateParam(f.kickoffAt)),
+    ),
+  ];
   const dayArchiveRoutes: MetadataRoute.Sitemap = dayArchiveDates.map((date) => ({
     url: `${baseUrl}/predictions/${date}`,
     changeFrequency: "daily",

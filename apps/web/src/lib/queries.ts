@@ -466,11 +466,21 @@ export async function getImportedExternalFixtures() {
 }
 
 export async function getAllFixtureSlugsForSitemap() {
-  return prisma.fixture.findMany({ select: { slug: true, updatedAt: true, kickoffAt: true } });
+  return prisma.fixture.findMany({
+    select: {
+      slug: true,
+      updatedAt: true,
+      kickoffAt: true,
+      league: { select: { name: true } },
+      homeTeam: { select: { played: true } },
+      awayTeam: { select: { played: true } },
+      prediction: { select: { id: true } },
+    },
+  });
 }
 
 export async function getAllLeagueSlugsForSitemap() {
-  return prisma.league.findMany({ select: { slug: true, updatedAt: true } });
+  return prisma.league.findMany({ select: { slug: true, updatedAt: true, name: true } });
 }
 
 // Brier score / calibration over the verifiable record: for every
