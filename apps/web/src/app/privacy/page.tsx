@@ -58,6 +58,10 @@ export default function PrivacyPage() {
         Beyond the analytics and advertising cookies above, you can block or delete cookies in your browser
         settings. The predictions and statistics remain readable without them.
       </p>
+      <p>
+        If you star a match, the list of starred matches is saved in your own browser (local storage) and is
+        never sent to us. Clearing your browser&apos;s site data removes it.
+      </p>
 
       <h2 className={H2}>Server logs and security</h2>
       <p>
