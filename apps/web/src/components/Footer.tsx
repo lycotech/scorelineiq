@@ -5,6 +5,7 @@ import { X_PROFILE_URL } from "../lib/social";
 const FOOTER_LINKS = [
   { href: "/about", label: "About" },
   { href: "/how-it-works", label: "How predictions are made" },
+  { href: "/top-predictions", label: "Top predictions" },
   { href: "/accuracy", label: "Accuracy" },
   { href: "/contact", label: "Contact" },
   { href: "/responsible-gambling", label: "Responsible gambling" },
