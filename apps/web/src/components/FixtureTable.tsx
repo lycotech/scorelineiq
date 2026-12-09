@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { formatKickoff, formatPercent } from "../lib/format";
+import { FormBadge } from "./FormBadge";
 import { LEAN_TIER_LABEL, leanTier, splitPercents } from "../lib/prediction-display";
 
 export interface FixtureTableRowData {
@@ -52,25 +53,6 @@ function ProbabilitySplitBar({ p }: { p: NonNullable<FixtureTableRowData["predic
       <div className="bg-border-strong" style={{ width: `${p.drawProbability * 100}%` }} />
       <div className="bg-tertiary" style={{ width: `${p.awayWinProbability * 100}%` }} />
     </div>
-  );
-}
-
-function FormBadge({ form }: { form: string }) {
-  const results = form.split("").slice(-5);
-  return (
-    <span className="inline-flex gap-0.5">
-      {results.map((r, i) => (
-        <span
-          key={i}
-          className={
-            "flex h-3.5 w-3.5 items-center justify-center rounded-[3px] text-[8px] font-bold text-white " +
-            (r === "W" ? "bg-secondary" : r === "L" ? "bg-tertiary" : "bg-border-strong")
-          }
-        >
-          {r}
-        </span>
-      ))}
-    </span>
   );
 }
 

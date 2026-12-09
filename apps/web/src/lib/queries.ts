@@ -258,6 +258,7 @@ export async function getFixtureBySlug(slug: string) {
           goalsAgainst: true,
           points: true,
           eloRating: true,
+          form: true,
         },
       },
       awayTeam: {
@@ -273,6 +274,7 @@ export async function getFixtureBySlug(slug: string) {
           goalsAgainst: true,
           points: true,
           eloRating: true,
+          form: true,
         },
       },
       prediction: true,
