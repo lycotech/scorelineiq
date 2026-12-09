@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   derivedConfidence,
+  doubleChance,
   favouriteOutcome,
   leanTier,
   splitPercents,
@@ -80,4 +81,15 @@ test("validateManualPrediction rejects inconsistent entries", () => {
 
 test("derivedConfidence is the favourite's probability to 1 dp", () => {
   assert.equal(derivedConfidence(0.4546, 0.2727, 0.2727), 45.5);
+});
+
+test("doubleChance sums the displayed 1X2 percentages", () => {
+  // 45.46 / 27.27 / 27.27 splits to 46 / 27 / 27 on screen.
+  assert.deepEqual(doubleChance(0.4546, 0.2727, 0.2727), { homeOrDraw: 73, homeOrAway: 73, drawOrAway: 54 });
+});
+
+test("doubleChance pairs always add to 100 plus the third result", () => {
+  const dc = doubleChance(0.5, 0.3, 0.2);
+  assert.equal(dc.homeOrDraw + dc.homeOrAway + dc.drawOrAway, 200);
+  assert.deepEqual(dc, { homeOrDraw: 80, homeOrAway: 70, drawOrAway: 50 });
 });

@@ -14,7 +14,7 @@ import { isMatchIndexable, NOINDEX } from "../../../lib/indexing";
 import { AdSlot } from "../../../components/AdSlot";
 import { FixtureTable } from "../../../components/FixtureTable";
 import { TeamName } from "../../../components/TeamName";
-import { splitPercents } from "../../../lib/prediction-display";
+import { doubleChance, splitPercents } from "../../../lib/prediction-display";
 
 export const revalidate = 300;
 
@@ -82,6 +82,7 @@ export default async function MatchPage({ params }: PageProps) {
         fixture.prediction.awayWinProbability,
       )
     : [0, 0, 0];
+  const doubleChanceFigures = doubleChance(fixture.prediction?.homeWinProbability ?? 0, fixture.prediction?.drawProbability ?? 0, fixture.prediction?.awayWinProbability ?? 0);
   const [otherFixtures, meetings, leagueAccuracy] = await Promise.all([
     getOtherUpcomingFixturesInLeague(fixture.league.id, fixture.id),
     getPreviousMeetings(fixture.homeTeam.id, fixture.awayTeam.id, fixture.kickoffAt),
@@ -183,6 +184,27 @@ export default async function MatchPage({ params }: PageProps) {
               <ProbabilityBar label="Draw" percent={matchPercents[1]} />
               <ProbabilityBar label={`${fixture.awayTeam.name} win`} percent={matchPercents[2]} />
             </div>
+          </div>
+
+          <div>
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">Double chance</h2>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="rounded-lg border border-border p-3">
+                <div className="text-xs text-zinc-500">{fixture.homeTeam.name} win or draw</div>
+                <div className="mt-1 text-xl font-semibold text-primary">{doubleChanceFigures.homeOrDraw}%</div>
+              </div>
+              <div className="rounded-lg border border-border p-3">
+                <div className="text-xs text-zinc-500">Either side wins (no draw)</div>
+                <div className="mt-1 text-xl font-semibold text-primary">{doubleChanceFigures.homeOrAway}%</div>
+              </div>
+              <div className="rounded-lg border border-border p-3">
+                <div className="text-xs text-zinc-500">{fixture.awayTeam.name} win or draw</div>
+                <div className="mt-1 text-xl font-semibold text-primary">{doubleChanceFigures.drawOrAway}%</div>
+              </div>
+            </div>
+            <p className="mt-2 text-xs text-zinc-500">
+              Each figure is two of the three results above added together, so it is never lower than either one.
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
