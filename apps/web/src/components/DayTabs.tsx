@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatShortDate, toDateParam } from "../lib/format";
+import { dayHref, relativeDayLabel, utcMidnight, weekendSaturday } from "../lib/day-links";
 
 // Matches ingest-fixtures' own 9-day forward window (see that job) —
 // confirmed live: fixtures imported for +6/+9 days out were already in
@@ -9,38 +10,39 @@ import { formatShortDate, toDateParam } from "../lib/format";
 const DAYS_BEFORE = 1;
 const DAYS_AFTER = 9;
 
+const tabClass = (active: boolean) =>
+  `flex-shrink-0 rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+    active ? "bg-primary text-white" : "bg-background text-tertiary hover:bg-border hover:text-neutral"
+  }`;
+
 export function DayTabs({ activeDate }: { activeDate: Date }) {
   const today = new Date();
-  const todayParam = toDateParam(today);
   const activeParam = toDateParam(activeDate);
+  const start = utcMidnight(today);
 
   const days = [];
   for (let offset = -DAYS_BEFORE; offset <= DAYS_AFTER; offset++) {
-    days.push(
-      new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + offset)),
-    );
+    days.push(new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + offset)));
   }
 
+  // Links to Saturday's existing date page; Sunday is the tab after it.
+  const saturday = weekendSaturday(today);
+
   return (
-    <nav className="flex gap-2 overflow-x-auto pb-1">
+    <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="Predictions by day">
+      <Link
+        href={dayHref(saturday, today)}
+        className={tabClass(false) + " border border-border"}
+        title={`Saturday ${formatShortDate(saturday)}; Sunday is the next tab`}
+      >
+        This weekend
+      </Link>
       {days.map((date) => {
         const dateParam = toDateParam(date);
-        const isToday = dateParam === todayParam;
-        const isActive = dateParam === activeParam;
-        const href = isToday ? "/" : `/predictions/${dateParam}`;
-        const label = isToday ? `Today (${formatShortDate(date)})` : formatShortDate(date);
-
+        const relative = relativeDayLabel(date, today);
         return (
-          <Link
-            key={dateParam}
-            href={href}
-            className={`flex-shrink-0 rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-              isActive
-                ? "bg-primary text-white"
-                : "bg-background text-tertiary hover:bg-border hover:text-neutral"
-            }`}
-          >
-            {label}
+          <Link key={dateParam} href={dayHref(date, today)} className={tabClass(dateParam === activeParam)}>
+            {relative ? `${relative} (${formatShortDate(date)})` : formatShortDate(date)}
           </Link>
         );
       })}
