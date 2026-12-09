@@ -14,6 +14,7 @@ import { isMatchIndexable, NOINDEX } from "../../../lib/indexing";
 import { AdSlot } from "../../../components/AdSlot";
 import { FixtureTable } from "../../../components/FixtureTable";
 import { TeamName } from "../../../components/TeamName";
+import { FormBadge } from "../../../components/FormBadge";
 import { splitPercents } from "../../../lib/prediction-display";
 
 export const revalidate = 300;
@@ -162,6 +163,24 @@ export default async function MatchPage({ params }: PageProps) {
           {fixture.league.name} &middot; {formatKickoff(fixture.kickoffAt)}
         </p>
       </div>
+
+      {(fixture.homeTeam.form || fixture.awayTeam.form) && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-zinc-700">
+          {fixture.homeTeam.form && (
+            <div className="flex items-center gap-2">
+              <span>{fixture.homeTeam.name}</span>
+              <FormBadge form={fixture.homeTeam.form} />
+            </div>
+          )}
+          {fixture.awayTeam.form && (
+            <div className="flex items-center gap-2">
+              <span>{fixture.awayTeam.name}</span>
+              <FormBadge form={fixture.awayTeam.form} />
+            </div>
+          )}
+          <span className="text-xs text-zinc-500">Last five results, newest on the right</span>
+        </div>
+      )}
 
       {fixture.result && (
         <div className="rounded-lg border border-zinc-200 p-4 text-center">
