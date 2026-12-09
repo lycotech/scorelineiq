@@ -5,6 +5,7 @@ import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
 import { AffiliateSkyscraper } from "../components/AffiliateSkyscraper";
 import { ServiceWorkerRegister } from "../components/ServiceWorkerRegister";
+import { SOCIAL_PROFILES } from "../lib/social";
 import "./globals.css";
 
 const inter = Inter({
@@ -54,6 +55,7 @@ const organizationJsonLd = {
   url: SITE_URL,
   logo: `${SITE_URL}/icon-512.png`,
   description: SITE_DESCRIPTION,
+  sameAs: [...SOCIAL_PROFILES],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
