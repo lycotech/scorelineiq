@@ -5,6 +5,7 @@ import { buildProbabilityReport, type EvalRow } from "./scoring";
 import { EXCLUDE_RETIRED_FIXTURES, EXCLUDE_RETIRED_LEAGUES } from "./retired-urls";
 import { homeAwaySplit, isTeamPageEligible, modelRecord, predictedOneXTwo } from "./team-pages";
 import { isPlaceholderLeagueName } from "./league-names";
+import { applyForm, type FinishedMatch } from "./form";
 
 const fixtureListSelect = {
   id: true,
@@ -12,8 +13,8 @@ const fixtureListSelect = {
   kickoffAt: true,
   status: true,
   league: { select: { name: true, slug: true } },
-  homeTeam: { select: { name: true, slug: true, form: true } },
-  awayTeam: { select: { name: true, slug: true, form: true } },
+  homeTeam: { select: { id: true, name: true, slug: true, form: true } },
+  awayTeam: { select: { id: true, name: true, slug: true, form: true } },
   prediction: {
     select: {
       homeWinProbability: true,
@@ -31,6 +32,40 @@ const fixtureListSelect = {
   result: { select: { homeScore: true, awayScore: true } },
 } as const;
 
+// Finished matches for these teams before `before`, for working out recent
+// form (see lib/form.ts). One query for a whole fixture list.
+async function getFinishedMatchesForTeams(teamIds: string[], before: Date): Promise<FinishedMatch[]> {
+  if (teamIds.length === 0) return [];
+  const rows = await prisma.fixture.findMany({
+    where: {
+      kickoffAt: { lt: before },
+      result: { isNot: null },
+      OR: [{ homeTeamId: { in: teamIds } }, { awayTeamId: { in: teamIds } }],
+      ...EXCLUDE_RETIRED_FIXTURES,
+    },
+    select: { kickoffAt: true, homeTeamId: true, awayTeamId: true, result: { select: { homeScore: true, awayScore: true } } },
+    orderBy: { kickoffAt: "desc" },
+    // Plenty for five per team; bounds the query on big lists.
+    take: teamIds.length * 12,
+  });
+  return rows.flatMap((r) =>
+    r.result
+      ? [{ kickoffAt: r.kickoffAt, homeTeamId: r.homeTeamId, awayTeamId: r.awayTeamId, homeScore: r.result.homeScore, awayScore: r.result.awayScore }]
+      : [],
+  );
+}
+
+// Fills homeTeam.form / awayTeam.form with each team's form going into
+// that fixture, computed from stored results.
+async function withForm<F extends { kickoffAt: Date; homeTeam: { id: string; form: string | null }; awayTeam: { id: string; form: string | null } }>(
+  fixtures: F[],
+): Promise<F[]> {
+  if (fixtures.length === 0) return fixtures;
+  const teamIds = [...new Set(fixtures.flatMap((f) => [f.homeTeam.id, f.awayTeam.id]))];
+  const latest = new Date(Math.max(...fixtures.map((f) => f.kickoffAt.getTime())));
+  return applyForm(fixtures, await getFinishedMatchesForTeams(teamIds, latest));
+}
+
 export function dayRange(date: Date) {
   const start = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
@@ -41,32 +76,38 @@ export async function getUpcomingFixtures(days: number = 2) {
   const now = new Date();
   const end = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
 
-  return prisma.fixture.findMany({
+  return withForm(
+    await prisma.fixture.findMany({
     where: { kickoffAt: { gte: now, lt: end }, ...EXCLUDE_RETIRED_FIXTURES },
     select: fixtureListSelect,
     orderBy: { kickoffAt: "asc" },
-  });
+    }),
+  );
 }
 
 export async function getFixturesForDate(date: Date) {
   const { start, end } = dayRange(date);
-  return prisma.fixture.findMany({
+  return withForm(
+    await prisma.fixture.findMany({
     where: { kickoffAt: { gte: start, lt: end }, ...EXCLUDE_RETIRED_FIXTURES },
     select: fixtureListSelect,
     orderBy: { kickoffAt: "asc" },
-  });
+    }),
+  );
 }
 
 // The next fixtures after the given day, used to fill the home page when
 // today is quiet. Real stored fixtures only; nothing is invented.
 export async function getFixturesAfterDate(date: Date, limit: number) {
   const { end } = dayRange(date);
-  return prisma.fixture.findMany({
+  return withForm(
+    await prisma.fixture.findMany({
     where: { kickoffAt: { gte: end }, ...EXCLUDE_RETIRED_FIXTURES },
     select: fixtureListSelect,
     orderBy: { kickoffAt: "asc" },
     take: limit,
-  });
+    }),
+  );
 }
 
 export async function getLeagueBySlug(slug: string) {
@@ -110,7 +151,7 @@ export async function getLeagueBySlug(slug: string) {
     }),
   ]);
 
-  return { league, teams, fixtures, accuracy };
+  return { league, teams, fixtures: await withForm(fixtures), accuracy };
 }
 
 // Everything a /team/<slug> page needs. Returns null if the team doesn't
@@ -213,7 +254,7 @@ export async function getTeamBySlug(slug: string) {
 
   return {
     team,
-    upcoming,
+    upcoming: await withForm(upcoming),
     recent,
     split,
     splitMatchCount: allMatches.length,
@@ -237,7 +278,7 @@ export async function getAllTeamSlugsForSitemap() {
 }
 
 export async function getFixtureBySlug(slug: string) {
-  return prisma.fixture.findUnique({
+  const fixture = await prisma.fixture.findUnique({
     where: { slug },
     select: {
       id: true,
@@ -281,6 +322,9 @@ export async function getFixtureBySlug(slug: string) {
       result: true,
     },
   });
+  if (!fixture) return null;
+  const [withRecentForm] = await withForm([fixture]);
+  return withRecentForm;
 }
 
 // A handful of other upcoming fixtures in the same league — gives match
@@ -288,7 +332,8 @@ export async function getFixtureBySlug(slug: string) {
 // onward instead of dead-ending at a breadcrumb, which otherwise leaves
 // Google with no path to discover adjacent fixtures from there.
 export async function getOtherUpcomingFixturesInLeague(leagueId: string, excludeFixtureId: string, limit = 4) {
-  return prisma.fixture.findMany({
+  return withForm(
+    await prisma.fixture.findMany({
     where: {
       leagueId,
       id: { not: excludeFixtureId },
@@ -299,7 +344,8 @@ export async function getOtherUpcomingFixturesInLeague(leagueId: string, exclude
     select: fixtureListSelect,
     orderBy: { kickoffAt: "asc" },
     take: limit,
-  });
+    }),
+  );
 }
 
 export async function getAllLeaguesWithUpcomingCounts() {
