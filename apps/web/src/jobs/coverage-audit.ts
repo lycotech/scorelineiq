@@ -107,10 +107,13 @@ async function main() {
   const recordDays = daysInRecord(days, snapshotBounds._min.createdAt);
   const totals = totalCoverage(recordDays);
   const recordStartedAt = snapshotBounds._min.createdAt;
-  const recordFrom = recordStartedAt ? utcDay(recordStartedAt) : "n/a";
+  // The window actually covered is the later of the record start and the
+  // lookback start (ISO dates compare correctly as strings).
+  const lookbackFrom = utcDay(from);
+  const recordFrom = recordStartedAt && utcDay(recordStartedAt) > lookbackFrom ? utcDay(recordStartedAt) : lookbackFrom;
 
   console.log(
-    `[coverage-audit] record window from ${recordFrom} (${recordDays.filter((d) => d.due > 0).length} days with matches due; ${daysChecked} days checked with the provider): ` +
+    `[coverage-audit] window from ${recordFrom} (${recordDays.filter((d) => d.due > 0).length} days with matches due; ${daysChecked} days checked with the provider): ` +
       `${totals.due} matches due, ${totals.predicted} predicted before kickoff, ` +
       `${totals.notPredicted} not predicted, ${totals.graded} graded, ` +
       `${totals.awaitingResult} awaiting result (${totals.staleUngraded} stale)`,
