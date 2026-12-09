@@ -3,7 +3,7 @@ import { summarizeCoverage, utcDay } from "./coverage";
 import { applyPlan } from "./evaluation-plan";
 import { buildProbabilityReport, type EvalRow } from "./scoring";
 import { EXCLUDE_RETIRED_FIXTURES, EXCLUDE_RETIRED_LEAGUES } from "./retired-urls";
-import { isTeamPageEligible } from "./team-pages";
+import { homeAwaySplit, isTeamPageEligible, modelRecord, predictedOneXTwo } from "./team-pages";
 import { isPlaceholderLeagueName } from "./league-names";
 
 const fixtureListSelect = {
@@ -159,10 +159,16 @@ export async function getTeamBySlug(slug: string) {
         homeTeamId: true,
         homeTeam: { select: { name: true } },
         awayTeam: { select: { name: true } },
-        result: { select: { homeScore: true, awayScore: true } },
+        result: { select: { homeScore: true, awayScore: true, outcome: true } },
+        // Latest pre-kickoff prediction on record, for the model-record figure.
+        predictionSnapshots: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { homeWinProbability: true, drawProbability: true, awayWinProbability: true },
+        },
       },
       orderBy: { kickoffAt: "desc" },
-      take: 8,
+      take: 80,
     }),
   ]);
 
@@ -173,7 +179,7 @@ export async function getTeamBySlug(slug: string) {
     .filter((t) => t.played && t.goalsFor !== null)
     .map((t) => (t.goalsFor as number) / (t.played as number));
 
-  const recent = recentRaw.flatMap((f) => {
+  const allMatches = recentRaw.flatMap((f) => {
     if (!f.result) return [];
     const isHome = f.homeTeamId === team.id;
     return [
@@ -187,11 +193,31 @@ export async function getTeamBySlug(slug: string) {
       },
     ];
   });
+  const recent = allMatches.slice(0, 8);
+  const split = homeAwaySplit(allMatches);
+
+  const scoredCalls = recentRaw.flatMap((f) => {
+    const snap = f.predictionSnapshots[0];
+    if (!f.result || !snap) return [];
+    return [
+      {
+        predicted: predictedOneXTwo({
+          home: snap.homeWinProbability,
+          draw: snap.drawProbability,
+          away: snap.awayWinProbability,
+        }),
+        actual: f.result.outcome,
+      },
+    ];
+  });
 
   return {
     team,
     upcoming,
     recent,
+    split,
+    splitMatchCount: allMatches.length,
+    modelRecord: modelRecord(scoredCalls),
     leagueRank: leagueRank >= 0 ? leagueRank + 1 : null,
     eloRank: eloRank >= 0 ? eloRank + 1 : null,
     leagueSize: leagueTeams.length,
@@ -324,6 +350,40 @@ export async function getAccuracyOverview() {
   };
 }
 
+// Finished meetings between two teams before a given kickoff, newest first.
+export async function getPreviousMeetings(teamAId: string, teamBId: string, before: Date, limit = 5) {
+  const rows = await prisma.fixture.findMany({
+    where: {
+      kickoffAt: { lt: before },
+      result: { isNot: null },
+      OR: [
+        { homeTeamId: teamAId, awayTeamId: teamBId },
+        { homeTeamId: teamBId, awayTeamId: teamAId },
+      ],
+      ...EXCLUDE_RETIRED_FIXTURES,
+    },
+    select: {
+      slug: true,
+      kickoffAt: true,
+      homeTeamId: true,
+      homeTeam: { select: { name: true } },
+      awayTeam: { select: { name: true } },
+      result: { select: { homeScore: true, awayScore: true } },
+    },
+    orderBy: { kickoffAt: "desc" },
+    take: limit,
+  });
+  return rows.flatMap((r) => (r.result ? [{ ...r, result: r.result }] : []));
+}
+
+// The published all-time 1X2 figure for one league (same source as /accuracy).
+export async function getLeagueOneXTwoAccuracy(leagueId: string) {
+  return prisma.accuracyStat.findFirst({
+    where: { leagueId, market: "1X2", windowLabel: "ALL_TIME" },
+    select: { totalCount: true, hitCount: true, hitRate: true },
+  });
+}
+
 export async function getAdminFixtures() {
   const now = new Date();
   const start = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000);
@@ -406,11 +466,21 @@ export async function getImportedExternalFixtures() {
 }
 
 export async function getAllFixtureSlugsForSitemap() {
-  return prisma.fixture.findMany({ select: { slug: true, updatedAt: true, kickoffAt: true } });
+  return prisma.fixture.findMany({
+    select: {
+      slug: true,
+      updatedAt: true,
+      kickoffAt: true,
+      league: { select: { name: true } },
+      homeTeam: { select: { played: true } },
+      awayTeam: { select: { played: true } },
+      prediction: { select: { id: true } },
+    },
+  });
 }
 
 export async function getAllLeagueSlugsForSitemap() {
-  return prisma.league.findMany({ select: { slug: true, updatedAt: true } });
+  return prisma.league.findMany({ select: { slug: true, updatedAt: true, name: true } });
 }
 
 // Brier score / calibration over the verifiable record: for every

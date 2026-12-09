@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTeamSummary, isTeamPageEligible, ordinal, resultLetter, type TeamSummaryInput } from "./team-pages";
+import {
+  buildTeamSummary,
+  homeAwaySplit,
+  isTeamPageEligible,
+  modelRecord,
+  ordinal,
+  predictedOneXTwo,
+  resultLetter,
+  type TeamSummaryInput,
+} from "./team-pages";
 
 const base: TeamSummaryInput = {
   name: "Alpha FC",
@@ -75,4 +84,30 @@ test("rank wording follows position and the summary never uses betting language"
 test("an Elo rating still at the 1500 start is not reported", () => {
   const text = buildTeamSummary({ ...base, eloRating: 1500.2 }).join(" ");
   assert.doesNotMatch(text, /Elo/);
+});
+
+test("homeAwaySplit separates home and away and counts W/D/L and goals", () => {
+  const split = homeAwaySplit([
+    { isHome: true, scored: 2, conceded: 0 },
+    { isHome: true, scored: 1, conceded: 1 },
+    { isHome: false, scored: 0, conceded: 3 },
+  ]);
+  assert.deepEqual(split.home, { played: 2, won: 1, drawn: 1, lost: 0, goalsFor: 3, goalsAgainst: 1 });
+  assert.deepEqual(split.away, { played: 1, won: 0, drawn: 0, lost: 1, goalsFor: 0, goalsAgainst: 3 });
+});
+
+test("predictedOneXTwo picks the largest probability", () => {
+  assert.equal(predictedOneXTwo({ home: 0.5, draw: 0.3, away: 0.2 }), "HOME_WIN");
+  assert.equal(predictedOneXTwo({ home: 0.2, draw: 0.5, away: 0.3 }), "DRAW");
+  assert.equal(predictedOneXTwo({ home: 0.2, draw: 0.3, away: 0.5 }), "AWAY_WIN");
+});
+
+test("modelRecord is hidden below the minimum sample and counts matches above it", () => {
+  assert.equal(modelRecord([{ predicted: "DRAW", actual: "DRAW" }]), null);
+  const r = modelRecord([
+    { predicted: "HOME_WIN", actual: "HOME_WIN" },
+    { predicted: "DRAW", actual: "AWAY_WIN" },
+    { predicted: "AWAY_WIN", actual: "AWAY_WIN" },
+  ]);
+  assert.deepEqual(r, { total: 3, matched: 2 });
 });

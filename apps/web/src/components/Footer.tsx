@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getAllLeaguesWithUpcomingCounts } from "../lib/queries";
+import { X_PROFILE_URL } from "../lib/social";
 
 const FOOTER_LINKS = [
   { href: "/about", label: "About" },
@@ -57,6 +58,14 @@ export async function Footer() {
                 {link.label}
               </Link>
             ))}
+            <a
+              href={X_PROFILE_URL}
+              target="_blank"
+              rel="noopener noreferrer me"
+              className="hover:text-primary"
+            >
+              X
+            </a>
           </nav>
         </div>
       </div>

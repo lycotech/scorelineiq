@@ -1,9 +1,16 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getFixtureBySlug, getOtherUpcomingFixturesInLeague } from "../../../lib/queries";
+import {
+  getFixtureBySlug,
+  getOtherUpcomingFixturesInLeague,
+  getPreviousMeetings,
+  getLeagueOneXTwoAccuracy,
+} from "../../../lib/queries";
+import { summarizeHeadToHead } from "../../../lib/head-to-head";
 import { generateMatchNarrative } from "../../../lib/narrative";
-import { formatKickoff, formatPercent, toDateParam, formatDateHeading } from "../../../lib/format";
+import { formatKickoff, formatPercent, formatShortDate, toDateParam, formatDateHeading } from "../../../lib/format";
+import { isMatchIndexable, NOINDEX } from "../../../lib/indexing";
 import { AdSlot } from "../../../components/AdSlot";
 import { FixtureTable } from "../../../components/FixtureTable";
 import { TeamName } from "../../../components/TeamName";
@@ -22,10 +29,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const title = `${fixture.homeTeam.name} vs ${fixture.awayTeam.name} prediction`;
   const description = `${title} — 1X2, correct score, over/under 2.5 and BTTS predictions for this ${fixture.league.name} fixture.`;
+  const indexable = isMatchIndexable({
+    leagueName: fixture.league.name,
+    hasPrediction: fixture.prediction !== null,
+    homePlayed: fixture.homeTeam.played,
+    awayPlayed: fixture.awayTeam.played,
+  });
   return {
     title,
     description,
     alternates: { canonical: `/match/${slug}` },
+    ...(indexable ? {} : { robots: NOINDEX }),
     openGraph: { title, description },
     twitter: { card: "summary_large_image", title, description },
   };
@@ -68,7 +82,15 @@ export default async function MatchPage({ params }: PageProps) {
         fixture.prediction.awayWinProbability,
       )
     : [0, 0, 0];
-  const otherFixtures = await getOtherUpcomingFixturesInLeague(fixture.league.id, fixture.id);
+  const [otherFixtures, meetings, leagueAccuracy] = await Promise.all([
+    getOtherUpcomingFixturesInLeague(fixture.league.id, fixture.id),
+    getPreviousMeetings(fixture.homeTeam.id, fixture.awayTeam.id, fixture.kickoffAt),
+    getLeagueOneXTwoAccuracy(fixture.league.id),
+  ]);
+  const headToHead = summarizeHeadToHead(
+    fixture.homeTeam.id,
+    meetings.map((m) => ({ homeTeamId: m.homeTeamId, homeScore: m.result.homeScore, awayScore: m.result.awayScore })),
+  );
   const kickoffDateParam = toDateParam(fixture.kickoffAt);
 
   // Google's BreadcrumbList treats itemListElement[].item as the
@@ -213,6 +235,44 @@ export default async function MatchPage({ params }: PageProps) {
           ))}
         </div>
       </section>
+
+      {meetings.length > 0 && (
+        <section>
+          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-primary">Previous meetings</h2>
+          <p className="mb-3 text-sm text-zinc-700">
+            In the {headToHead.total === 1 ? "one meeting" : `${headToHead.total} meetings`} we hold,{" "}
+            {fixture.homeTeam.name} won {headToHead.homeSideWins}, {fixture.awayTeam.name} won{" "}
+            {headToHead.awaySideWins} and {headToHead.draws} {headToHead.draws === 1 ? "was" : "were"} drawn.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full min-w-[420px] text-sm">
+              <tbody>
+                {meetings.map((m) => (
+                  <tr key={m.slug} className="border-t border-border first:border-t-0">
+                    <td className="py-2 pl-4 pr-2 text-xs text-zinc-500">{formatShortDate(m.kickoffAt)}</td>
+                    <td className="px-2 py-2">
+                      <Link href={`/match/${m.slug}`} className="hover:underline">
+                        {m.homeTeam.name} {m.result.homeScore}–{m.result.awayScore} {m.awayTeam.name}
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {leagueAccuracy && leagueAccuracy.totalCount >= 20 && (
+        <p className="text-sm text-zinc-700">
+          In {fixture.league.name}, the model&apos;s 1X2 pick has matched {leagueAccuracy.hitCount} of{" "}
+          {leagueAccuracy.totalCount} recorded results ({Math.round(leagueAccuracy.hitRate * 100)}%). See the full{" "}
+          <Link href="/accuracy" className="text-primary underline">
+            accuracy record
+          </Link>
+          .
+        </p>
+      )}
 
       <p className="text-sm text-zinc-500">
         See all{" "}
