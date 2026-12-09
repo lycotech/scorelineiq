@@ -7,7 +7,9 @@ import { formatShortDate } from "../../lib/format";
 import { FixtureTable } from "../../components/FixtureTable";
 import { AdSlot } from "../../components/AdSlot";
 
-export const revalidate = 600;
+// See src/app/page.tsx for why this is dynamic rather than static+ISR
+// (the Docker build has no database to prerender against).
+export const dynamic = "force-dynamic";
 
 const TITLE = "Highest-confidence football predictions";
 const DESCRIPTION =
