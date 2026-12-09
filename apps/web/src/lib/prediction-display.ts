@@ -21,6 +21,21 @@ export function splitPercents(home: number, draw: number, away: number): [number
   return [result[0], result[1], result[2]];
 }
 
+// Double chance: the chance that one of two of the three results happens.
+// Summed from the whole percentages shown in the 1X2 bars, so the figures
+// on screen always add up (1X = home + draw, and so on). Not a separate
+// model output and not an odds figure.
+export interface DoubleChance {
+  homeOrDraw: number;
+  homeOrAway: number;
+  drawOrAway: number;
+}
+
+export function doubleChance(home: number, draw: number, away: number): DoubleChance {
+  const [h, d, a] = splitPercents(home, draw, away);
+  return { homeOrDraw: h + d, homeOrAway: h + a, drawOrAway: d + a };
+}
+
 // The favourite's displayed percentage — always the same number as its
 // bar, unlike the stored `confidence` column (rounded to 1 decimal in
 // the model and then again for display, which differed by 1 point).
