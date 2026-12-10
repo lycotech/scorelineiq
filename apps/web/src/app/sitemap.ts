@@ -3,6 +3,8 @@ import { getAllFixtureSlugsForSitemap, getAllLeagueSlugsForSitemap, getAllTeamSl
 import { toDateParam } from "../lib/format";
 import { isDateIndexable, isLeagueIndexable, isMatchIndexable } from "../lib/indexing";
 import { RETIRED_LEAGUE_SLUGS, RETIRED_MATCH_SLUGS } from "../lib/retired-urls";
+import { publishedPosts } from "../lib/analysis";
+import { ALL_POSTS } from "../content/analysis";
 
 // A single sitemap file is enough at current volume (dozens of URLs).
 // Next.js supports generateSitemaps() to split into multiple files once
@@ -14,6 +16,20 @@ import { RETIRED_LEAGUE_SLUGS, RETIRED_MATCH_SLUGS } from "../lib/retired-urls";
 // src/app/page.tsx for why (no live database reachable from inside the
 // Docker build).
 export const dynamic = "force-dynamic";
+
+function analysisRoutes(baseUrl: string): MetadataRoute.Sitemap {
+  const posts = publishedPosts(ALL_POSTS, new Date());
+  if (posts.length === 0) return [];
+  return [
+    { url: `${baseUrl}/analysis`, changeFrequency: "weekly", priority: 0.6 },
+    ...posts.map((p) => ({
+      url: `${baseUrl}/analysis/${p.slug}`,
+      lastModified: new Date(`${p.publishedAt}T00:00:00Z`),
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
+  ];
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.SITE_URL ?? "https://scorelineiq.com";
@@ -42,6 +58,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/top-predictions`, changeFrequency: "hourly", priority: 0.7 },
     { url: `${baseUrl}/over-2-5-goals`, changeFrequency: "hourly", priority: 0.6 },
     { url: `${baseUrl}/both-teams-to-score`, changeFrequency: "hourly", priority: 0.6 },
+    // Analysis: listed only once a post is published (drafts never are).
+    ...analysisRoutes(baseUrl),
     { url: `${baseUrl}/how-it-works`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${baseUrl}/about`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${baseUrl}/responsible-gambling`, changeFrequency: "monthly", priority: 0.3 },
