@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getLeagueBySlug } from "../../../lib/queries";
 import { formatPercent } from "../../../lib/format";
 import { isLeagueIndexable, NOINDEX } from "../../../lib/indexing";
+import { hasLeagueAccuracySample, MIN_LEAGUE_ACCURACY_SAMPLE } from "../../../lib/prediction-display";
 import { FixtureTable } from "../../../components/FixtureTable";
 import { AdSlot } from "../../../components/AdSlot";
 
@@ -44,6 +45,8 @@ export default async function LeagueHubPage({ params }: PageProps) {
   const { league, teams, fixtures, accuracy } = data;
 
   const oneXTwoAccuracy = accuracy.find((stat) => stat.market === "1X2");
+  // The visible block shows only markets with enough scored predictions.
+  const publishedAccuracy = accuracy.filter((stat) => hasLeagueAccuracySample(stat.totalCount));
   const faqs = [
     {
       question: `How are ${league.name} predictions generated?`,
@@ -87,13 +90,13 @@ export default async function LeagueHubPage({ params }: PageProps) {
         <p className="mt-1 text-sm text-zinc-500">{league.country}</p>
       </div>
 
-      {accuracy.length > 0 && (
+      {publishedAccuracy.length > 0 ? (
         <section>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">
             Prediction accuracy
           </h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {accuracy.map((stat) => (
+            {publishedAccuracy.map((stat) => (
               <div key={stat.market} className="rounded-lg border border-border p-3">
                 <div className="text-xs text-zinc-500">{MARKET_LABELS[stat.market] ?? stat.market}</div>
                 <div className="mt-1 text-xl font-semibold text-primary">{formatPercent(stat.hitRate)}</div>
@@ -101,8 +104,24 @@ export default async function LeagueHubPage({ params }: PageProps) {
               </div>
             ))}
           </div>
+          <p className="mt-2 text-xs text-zinc-500">
+            All-time hit rates from predictions recorded before kickoff. See the full{" "}
+            <Link href="/accuracy" className="underline">
+              accuracy record
+            </Link>
+            .
+          </p>
         </section>
-      )}
+      ) : accuracy.length > 0 ? (
+        <p className="text-sm text-zinc-500">
+          Too few scored predictions in this league so far to publish a hit rate (we show league figures from{" "}
+          {MIN_LEAGUE_ACCURACY_SAMPLE} matches). See the overall{" "}
+          <Link href="/accuracy" className="underline">
+            accuracy record
+          </Link>
+          .
+        </p>
+      ) : null}
 
       {teams.length > 0 && (
         <section>
