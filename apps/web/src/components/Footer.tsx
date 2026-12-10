@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { getAllLeaguesWithUpcomingCounts } from "../lib/queries";
 import { X_PROFILE_URL } from "../lib/social";
+import { publishedPosts } from "../lib/analysis";
+import { ALL_POSTS } from "../content/analysis";
 
-const FOOTER_LINKS = [
+const BASE_FOOTER_LINKS = [
   { href: "/about", label: "About" },
   { href: "/how-it-works", label: "How predictions are made" },
   { href: "/top-predictions", label: "Top predictions" },
@@ -14,6 +16,13 @@ const FOOTER_LINKS = [
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
 ];
+
+// "Analysis" appears only once a post is published, so the footer never
+// links to an empty page.
+const FOOTER_LINKS =
+  publishedPosts(ALL_POSTS, new Date()).length > 0
+    ? [...BASE_FOOTER_LINKS.slice(0, 3), { href: "/analysis", label: "Analysis" }, ...BASE_FOOTER_LINKS.slice(3)]
+    : BASE_FOOTER_LINKS;
 
 export async function Footer() {
   // League hub pages otherwise have no link to them anywhere in global
