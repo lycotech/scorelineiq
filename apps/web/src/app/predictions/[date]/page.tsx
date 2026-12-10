@@ -6,6 +6,7 @@ import { DayTabs } from "../../../components/DayTabs";
 import { FixtureTable } from "../../../components/FixtureTable";
 import { isDateIndexable, NOINDEX } from "../../../lib/indexing";
 import { AdSlot } from "../../../components/AdSlot";
+import { ExploreLinks } from "../../../components/ExploreLinks";
 
 export const revalidate = 900;
 
@@ -79,6 +80,8 @@ export default async function DayArchivePage({ params }: PageProps) {
       ) : (
         <FixtureTable fixtures={fixtures} />
       )}
+
+      <ExploreLinks />
 
       <AdSlot height={250} />
     </div>

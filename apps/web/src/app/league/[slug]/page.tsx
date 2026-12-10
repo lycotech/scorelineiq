@@ -7,6 +7,7 @@ import { isLeagueIndexable, NOINDEX } from "../../../lib/indexing";
 import { hasLeagueAccuracySample, MIN_LEAGUE_ACCURACY_SAMPLE } from "../../../lib/prediction-display";
 import { FixtureTable } from "../../../components/FixtureTable";
 import { AdSlot } from "../../../components/AdSlot";
+import { ExploreLinks } from "../../../components/ExploreLinks";
 
 export const revalidate = 3600;
 
@@ -185,6 +186,8 @@ export default async function LeagueHubPage({ params }: PageProps) {
           </div>
         </section>
       )}
+
+      <ExploreLinks />
 
       <AdSlot height={250} />
     </div>
