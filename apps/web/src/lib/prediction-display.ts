@@ -36,6 +36,14 @@ export function doubleChance(home: number, draw: number, away: number): DoubleCh
   return { homeOrDraw: h + d, homeOrAway: h + a, drawOrAway: d + a };
 }
 
+// League-level hit rates are published only from this many scored
+// predictions: a handful of matches (e.g. 2 of 2 = 100%) says nothing.
+export const MIN_LEAGUE_ACCURACY_SAMPLE = 20;
+
+export function hasLeagueAccuracySample(totalCount: number): boolean {
+  return totalCount >= MIN_LEAGUE_ACCURACY_SAMPLE;
+}
+
 // The favourite's displayed percentage — always the same number as its
 // bar, unlike the stored `confidence` column (rounded to 1 decimal in
 // the model and then again for display, which differed by 1 point).

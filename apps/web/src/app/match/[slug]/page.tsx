@@ -16,7 +16,7 @@ import { FixtureTable } from "../../../components/FixtureTable";
 import { TeamName } from "../../../components/TeamName";
 import { FormBadge } from "../../../components/FormBadge";
 import { StarButton } from "../../../components/StarButton";
-import { doubleChance, splitPercents } from "../../../lib/prediction-display";
+import { doubleChance, hasLeagueAccuracySample, splitPercents } from "../../../lib/prediction-display";
 
 export const revalidate = 300;
 
@@ -313,7 +313,7 @@ export default async function MatchPage({ params }: PageProps) {
         </section>
       )}
 
-      {leagueAccuracy && leagueAccuracy.totalCount >= 20 && (
+      {leagueAccuracy && hasLeagueAccuracySample(leagueAccuracy.totalCount) && (
         <p className="text-sm text-zinc-700">
           In {fixture.league.name}, the model&apos;s 1X2 pick has matched {leagueAccuracy.hitCount} of{" "}
           {leagueAccuracy.totalCount} recorded results ({Math.round(leagueAccuracy.hitRate * 100)}%). See the full{" "}

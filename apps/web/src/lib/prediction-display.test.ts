@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   derivedConfidence,
   doubleChance,
+  hasLeagueAccuracySample,
   favouriteOutcome,
   leanTier,
   splitPercents,
@@ -92,4 +93,9 @@ test("doubleChance pairs always add to 100 plus the third result", () => {
   const dc = doubleChance(0.5, 0.3, 0.2);
   assert.equal(dc.homeOrDraw + dc.homeOrAway + dc.drawOrAway, 200);
   assert.deepEqual(dc, { homeOrDraw: 80, homeOrAway: 70, drawOrAway: 50 });
+});
+
+test("hasLeagueAccuracySample starts at 20 scored predictions", () => {
+  assert.equal(hasLeagueAccuracySample(19), false);
+  assert.equal(hasLeagueAccuracySample(20), true);
 });
