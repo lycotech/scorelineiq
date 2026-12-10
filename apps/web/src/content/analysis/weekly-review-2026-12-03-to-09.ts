@@ -1,15 +1,14 @@
 import type { AnalysisPost } from "../../lib/analysis";
 
-// DRAFT (publishedAt: null): not shown on the site until a date is set.
 // Figures: stored pre-kickoff predictions and results for matches kicking off
-// 3–9 December 2026 (UTC), pulled 10 December 2026. Re-check before
-// publishing later, as /accuracy and /history keep updating.
+// 3–9 December 2026 (UTC); weekend leans are the latest stored predictions,
+// both pulled 10 December 2026.
 export const weeklyReview20261203: AnalysisPost = {
   slug: "weekly-review-2026-12-03-to-09",
   title: "Weekly review: 3–9 December 2026",
   description:
     "How ScorelineIQ's model did across 119 matches from 3 to 9 December 2026, compared with simple always-pick rules, the calls that went wrong, and the strongest model leans for the weekend.",
-  publishedAt: null,
+  publishedAt: "2026-12-10",
   body: `**How the model did across 119 matches, the calls that went wrong, and the strongest model leans for this weekend.**
 
 Every week we score each prediction we published before kickoff against the final result. Nothing is removed after the fact. Here is the week from Thursday 3 to Wednesday 9 December.
@@ -80,14 +79,14 @@ There are 66 matches with predictions on Saturday 12 and Sunday 13 December. The
 
 | Kickoff (UTC) | Match | Home / draw / away | Most likely score |
 |---|---|---|---|
-| Sat 17:30 | Málaga CF v FC Barcelona | 10% / 4% / 86% | 0–4 |
-| Sun 20:30 | FC Porto v Estrela da Amadora | 84% / 7% / 9% | 3–0 |
-| Sun 20:00 | Real Madrid v CA Osasuna | 79% / 11% / 9% | 2–0 |
+| Sat 17:30 | Málaga CF v FC Barcelona | 10% / 3% / 87% | 0–5 |
+| Sun 20:00 | Real Madrid v CA Osasuna | 81% / 10% / 9% | 3–0 |
 | Sun 19:00 | AFC Ajax v SC Cambuur | 78% / 9% / 13% | 3–1 |
 | Sun 13:30 | FC Groningen v Feyenoord | 75% / 11% / 14% | 3–1 |
-| Sun 14:00 | Inter v Torino FC | 75% / 13% / 13% | 3–1 |
+| Sat 15:00 | West Ham United v Bristol City | 73% / 15% / 13% | 2–0 |
+| Sat 19:45 | Stade Brestois v ES Troyes | 72% / 16% / 12% | 2–0 |
 
-Each match page has the full breakdown: both teams' recent form, over/under and both-teams-to-score probabilities, and previous meetings. See all of them on [top predictions](/top-predictions), or browse by [over 2.5 goals](/over-2-5-goals) and [both teams to score](/both-teams-to-score).
+These figures are as of 10 December. Predictions are refreshed as new results come in, so the numbers on each match page can change before kickoff. Each match page has the full breakdown: both teams' recent form, over/under and both-teams-to-score probabilities, and previous meetings. See all of them on [top predictions](/top-predictions), or browse by [over 2.5 goals](/over-2-5-goals) and [both teams to score](/both-teams-to-score).
 
 ---
 
