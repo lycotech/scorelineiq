@@ -11,7 +11,18 @@ const RECENT_LIMIT = 10;
 
 export const GOAL_MARKET_COPY: Record<
   GoalMarket,
-  { title: string; description: string; intro: string; yes: string; no: string; upcomingHeading: string; other: { href: string; label: string } }
+  {
+    title: string;
+    description: string;
+    intro: string;
+    yes: string;
+    no: string;
+    // How the record sentence names the lean, and what counts as a "yes".
+    lean: string;
+    leanYes: string;
+    upcomingHeading: string;
+    other: { href: string; label: string };
+  }
 > = {
   over25: {
     title: "Over 2.5 goals predictions",
@@ -21,6 +32,8 @@ export const GOAL_MARKET_COPY: Record<
       "Matches in the next three days ranked by the model's probability of three or more goals in total. A high figure is a statistical estimate, not a certainty.",
     yes: "Over 2.5",
     no: "Under 2.5",
+    lean: "over / under 2.5 lean",
+    leanYes: "over",
     upcomingHeading: "Highest over 2.5 probability, next 3 days",
     other: { href: "/both-teams-to-score", label: "both teams to score" },
   },
@@ -32,6 +45,8 @@ export const GOAL_MARKET_COPY: Record<
       "Matches in the next three days ranked by the model's probability that both teams score. A high figure is a statistical estimate, not a certainty.",
     yes: "Both scored",
     no: "Not both",
+    lean: "yes / no lean on both teams scoring",
+    leanYes: "yes",
     upcomingHeading: "Highest both-teams-to-score probability, next 3 days",
     other: { href: "/over-2-5-goals", label: "over 2.5 goals" },
   },
@@ -80,8 +95,8 @@ export async function GoalMarketPage({ market }: { market: GoalMarket }) {
         ) : (
           <>
             <p className="mb-3 text-sm text-zinc-700">
-              Across {record.total} finished matches from the last 7 days, the model&apos;s{" "}
-              {copy.yes.toLowerCase()} / {copy.no.toLowerCase()} lean (50% or more counts as {copy.yes.toLowerCase()})
+              Across {record.total} finished matches from the last 7 days, the model&apos;s {copy.lean} (50% or more
+              counts as {copy.leanYes})
               matched the result {record.matched} times and missed {record.total - record.matched} times. Below are
               the {recent.length} matches it rated most likely; every prediction was recorded before kickoff (see the
               full{" "}
