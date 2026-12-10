@@ -40,6 +40,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: baseUrl, changeFrequency: "hourly", priority: 1 },
     { url: `${baseUrl}/accuracy`, changeFrequency: "daily", priority: 0.8 },
     { url: `${baseUrl}/top-predictions`, changeFrequency: "hourly", priority: 0.7 },
+    { url: `${baseUrl}/over-2-5-goals`, changeFrequency: "hourly", priority: 0.6 },
+    { url: `${baseUrl}/both-teams-to-score`, changeFrequency: "hourly", priority: 0.6 },
     { url: `${baseUrl}/how-it-works`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${baseUrl}/about`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${baseUrl}/responsible-gambling`, changeFrequency: "monthly", priority: 0.3 },

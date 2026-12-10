@@ -6,6 +6,8 @@ const FOOTER_LINKS = [
   { href: "/about", label: "About" },
   { href: "/how-it-works", label: "How predictions are made" },
   { href: "/top-predictions", label: "Top predictions" },
+  { href: "/over-2-5-goals", label: "Over 2.5 goals" },
+  { href: "/both-teams-to-score", label: "Both teams to score" },
   { href: "/accuracy", label: "Accuracy" },
   { href: "/contact", label: "Contact" },
   { href: "/responsible-gambling", label: "Responsible gambling" },
