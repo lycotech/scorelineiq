@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getAccuracyOverview, getProbabilityReport } from "../../lib/queries";
-import { CREDIBLE_SAMPLE, MIN_SAMPLE, type Calibration, type MarketScore } from "../../lib/scoring";
+import { CREDIBLE_SAMPLE, MIN_SAMPLE, type Calibration, type HitRateComparison, type MarketScore } from "../../lib/scoring";
 import { formatPercent, formatShortDate } from "../../lib/format";
 
 // See src/app/page.tsx for why this is dynamic rather than static+ISR.
@@ -56,6 +56,28 @@ function MarketScoreCard({ title, score }: { title: string; score: MarketScore }
             <td className="py-1 text-zinc-500">Improvement over base rate</td>
             <td className="py-1 text-right font-semibold">{skillText(score.skillVsClimatology)}</td>
           </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function HitRateCard({ title, comparison }: { title: string; comparison: HitRateComparison }) {
+  return (
+    <div className="rounded-lg border border-border p-4">
+      <div className="text-sm font-medium">{title}</div>
+      <table className="mt-2 w-full text-sm">
+        <tbody>
+          <tr>
+            <td className="py-1 text-zinc-500">ScorelineIQ pick</td>
+            <td className="py-1 text-right font-semibold text-primary">{formatPercent(comparison.model)}</td>
+          </tr>
+          {comparison.baselines.map((b) => (
+            <tr key={b.label}>
+              <td className="py-1 pr-2 text-zinc-500">{b.label}</td>
+              <td className="py-1 text-right">{formatPercent(b.rate)}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -207,6 +229,19 @@ export default async function AccuracyPage() {
               (perfect) to 2; equal odds scores 0.667. Over/Under and BTTS range from 0 to 1; a
               50% coin flip scores 0.25.
             </p>
+            <div>
+              <h3 className="mb-1 text-sm font-medium">Hit rate compared with simple rules</h3>
+              <p className="mb-2 max-w-2xl text-xs text-zinc-500">
+                How often the model&apos;s single pick was right, next to always picking the same answer, on the
+                same {quality.report.n} matches. A fixed rule can beat the model on hit rate (for example when
+                most matches go one way), which is why the probability scores above matter too.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <HitRateCard title="Match result (1X2)" comparison={quality.report.hitRates.oneXTwo} />
+                <HitRateCard title="Over/Under 2.5 goals" comparison={quality.report.hitRates.over25} />
+                <HitRateCard title="Both teams to score" comparison={quality.report.hitRates.btts} />
+              </div>
+            </div>
             <div>
               <h3 className="mb-2 text-sm font-medium">
                 Calibration: when we forecast X%, how often did it happen?

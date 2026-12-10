@@ -4,6 +4,7 @@ import {
   brier1x2,
   brierBinary,
   buildProbabilityReport,
+  hitRateComparisons,
   calibrationBins,
   MIN_SAMPLE,
   type EvalRow,
@@ -91,4 +92,24 @@ test("report: unscorable rows (NaN / out-of-range) are excluded, not counted", (
   const good = Array.from({ length: MIN_SAMPLE }, () => row(0.5, 0.3, 0.2, 1, 0));
   const bad = [row(NaN, 0.3, 0.2, 1, 0), row(1.5, 0, 0, 1, 0)];
   assert.equal(buildProbabilityReport([...good, ...bad])!.n, MIN_SAMPLE);
+});
+
+test("hitRateComparisons scores the model's pick and fixed rules on the same matches", () => {
+  const rows = [
+    row(0.6, 0.2, 0.2, 2, 1, 0.7, 0.6), // pick H, home win; over yes (3 goals); btts yes (both scored)
+    row(0.2, 0.2, 0.6, 1, 1, 0.4, 0.6), // pick A, draw; over no (2 goals); btts yes
+    row(0.5, 0.3, 0.2, 0, 2, 0.6, 0.3), // pick H, away win; over no but predicted yes; btts no
+    row(0.3, 0.4, 0.3, 0, 0, 0.2, 0.2), // pick D, draw; over no; btts no
+  ];
+  const h = hitRateComparisons(rows);
+  assert.equal(h.oneXTwo.n, 4);
+  close(h.oneXTwo.model, 2 / 4);
+  assert.deepEqual(
+    h.oneXTwo.baselines.map((b) => [b.label, b.rate]),
+    [["Always home win", 0.25], ["Always draw", 0.5], ["Always away win", 0.25]],
+  );
+  close(h.over25.model, 3 / 4);
+  assert.deepEqual(h.over25.baselines.map((b) => b.rate), [0.25, 0.75]);
+  close(h.btts.model, 4 / 4);
+  assert.deepEqual(h.btts.baselines.map((b) => b.rate), [0.5, 0.5]);
 });
