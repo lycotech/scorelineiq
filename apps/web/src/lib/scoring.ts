@@ -45,6 +45,15 @@ export interface ProbabilityReport {
   over25: MarketScore;
   btts: MarketScore;
   calibration: { oneXTwo: Calibration; over25: Calibration; btts: Calibration };
+  hitRates: { oneXTwo: HitRateComparison; over25: HitRateComparison; btts: HitRateComparison };
+}
+
+// How often the model's single pick was right, next to fixed rules
+// ("always home win", "always over") on the SAME matches.
+export interface HitRateComparison {
+  n: number;
+  model: number;
+  baselines: { label: string; rate: number }[];
 }
 
 // Below this many scored matches we publish nothing: a handful of games
@@ -145,6 +154,57 @@ function binaryMarket(probabilities: number[], outcomes: boolean[]): MarketScore
   };
 }
 
+// The model's pick: highest of home/draw/away (ties favour home, then
+// draw, as the fixture table does); a yes/no market picks yes at 50%+.
+function modelPick1x2(r: EvalRow): "H" | "D" | "A" {
+  const max = Math.max(r.pHome, r.pDraw, r.pAway);
+  return max === r.pHome ? "H" : max === r.pDraw ? "D" : "A";
+}
+
+function actual1x2(r: EvalRow): "H" | "D" | "A" {
+  return r.homeScore > r.awayScore ? "H" : r.homeScore < r.awayScore ? "A" : "D";
+}
+
+const rate = (hits: number, n: number) => (n === 0 ? 0 : hits / n);
+
+export function hitRateComparisons(rows: EvalRow[]): ProbabilityReport["hitRates"] {
+  const n = rows.length;
+  const outcomes = rows.map(actual1x2);
+  const count = (o: "H" | "D" | "A") => outcomes.filter((x) => x === o).length;
+  const over = rows.map((r) => r.homeScore + r.awayScore > 2.5);
+  const btts = rows.map((r) => r.homeScore > 0 && r.awayScore > 0);
+  const overHits = over.filter(Boolean).length;
+  const bttsHits = btts.filter(Boolean).length;
+
+  return {
+    oneXTwo: {
+      n,
+      model: rate(rows.filter((r, i) => modelPick1x2(r) === outcomes[i]).length, n),
+      baselines: [
+        { label: "Always home win", rate: rate(count("H"), n) },
+        { label: "Always draw", rate: rate(count("D"), n) },
+        { label: "Always away win", rate: rate(count("A"), n) },
+      ],
+    },
+    over25: {
+      n,
+      model: rate(rows.filter((r, i) => (r.pOver25 >= 0.5) === over[i]).length, n),
+      baselines: [
+        { label: "Always over 2.5", rate: rate(overHits, n) },
+        { label: "Always under 2.5", rate: rate(n - overHits, n) },
+      ],
+    },
+    btts: {
+      n,
+      model: rate(rows.filter((r, i) => (r.pBtts >= 0.5) === btts[i]).length, n),
+      baselines: [
+        { label: "Always yes", rate: rate(bttsHits, n) },
+        { label: "Always no", rate: rate(n - bttsHits, n) },
+      ],
+    },
+  };
+}
+
 // Returns null when there are fewer than MIN_SAMPLE scorable matches.
 export function buildProbabilityReport(allRows: EvalRow[]): ProbabilityReport | null {
   const rows = allRows.filter(isScorable);
@@ -195,5 +255,6 @@ export function buildProbabilityReport(allRows: EvalRow[]): ProbabilityReport | 
       over25: calibrationBins(rows.map((r, i) => ({ p: r.pOver25, hit: over[i] }))),
       btts: calibrationBins(rows.map((r, i) => ({ p: r.pBtts, hit: btts[i] }))),
     },
+    hitRates: hitRateComparisons(rows),
   };
 }
