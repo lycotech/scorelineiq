@@ -16,6 +16,7 @@ import { topPercent } from "../lib/prediction-display";
 import { StatsBar, type StatsBarData } from "../components/StatsBar";
 import { LiveScores } from "../components/LiveScores";
 import { AdSlot } from "../components/AdSlot";
+import { ExploreLinks } from "../components/ExploreLinks";
 
 // Rendered per-request rather than statically + ISR-revalidated: a
 // static build would need a live database reachable from inside the
@@ -166,6 +167,8 @@ export default async function Home() {
           </div>
         </section>
       )}
+
+      <ExploreLinks />
 
       <AdSlot height={250} />
     </div>

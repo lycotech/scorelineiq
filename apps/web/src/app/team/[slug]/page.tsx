@@ -6,6 +6,7 @@ import { formatShortDate } from "../../../lib/format";
 import { buildTeamSummary, resultLetter } from "../../../lib/team-pages";
 import { FixtureTable } from "../../../components/FixtureTable";
 import { AdSlot } from "../../../components/AdSlot";
+import { ExploreLinks } from "../../../components/ExploreLinks";
 
 export const revalidate = 3600;
 
@@ -216,6 +217,8 @@ export default async function TeamPage({ params }: PageProps) {
         statistical estimates, not advice.{" "}
         <Link href="/how-it-works" className="underline">How predictions are made</Link>.
       </p>
+
+      <ExploreLinks />
 
       <AdSlot height={250} />
     </div>

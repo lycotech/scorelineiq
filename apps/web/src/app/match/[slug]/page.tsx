@@ -12,6 +12,7 @@ import { generateMatchNarrative } from "../../../lib/narrative";
 import { formatKickoff, formatPercent, formatShortDate, toDateParam, formatDateHeading } from "../../../lib/format";
 import { isMatchIndexable, NOINDEX } from "../../../lib/indexing";
 import { AdSlot } from "../../../components/AdSlot";
+import { ExploreLinks } from "../../../components/ExploreLinks";
 import { FixtureTable } from "../../../components/FixtureTable";
 import { TeamName } from "../../../components/TeamName";
 import { FormBadge } from "../../../components/FormBadge";
@@ -340,6 +341,8 @@ export default async function MatchPage({ params }: PageProps) {
           <FixtureTable fixtures={otherFixtures} showLeague={false} />
         </section>
       )}
+
+      <ExploreLinks />
 
       <AdSlot height={250} />
 
