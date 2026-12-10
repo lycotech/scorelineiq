@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { formatKickoff, formatPercent } from "../lib/format";
 import { FormBadge } from "./FormBadge";
+import { StarButton } from "./StarButton";
 import { LEAN_TIER_LABEL, leanTier, splitPercents } from "../lib/prediction-display";
 
 export interface FixtureTableRowData {
@@ -66,21 +67,29 @@ function FixtureRow({ fixture, showLeague }: { fixture: FixtureTableRowData; sho
   return (
     <tr className="border-t border-border odd:bg-surface even:bg-background/60 hover:bg-primary-soft">
       <td className="px-4 py-3">
-        <Link href={`/match/${fixture.slug}`} className="block">
-          <div className="text-xs text-tertiary">
-            {formatKickoff(fixture.kickoffAt)}
-            {showLeague && <> &middot; {fixture.league.name}</>}
-          </div>
-          <div className="font-medium text-neutral">{fixture.homeTeam.name}</div>
-          <div className="font-medium text-neutral">{fixture.awayTeam.name}</div>
-          {prediction && <ProbabilitySplitBar p={prediction} />}
-          {(fixture.homeTeam.form || fixture.awayTeam.form) && (
-            <div className="mt-1.5 flex items-center gap-2 text-[10px] text-tertiary">
-              {fixture.homeTeam.form && <FormBadge form={fixture.homeTeam.form} />}
-              {fixture.awayTeam.form && <FormBadge form={fixture.awayTeam.form} />}
+        <div className="flex items-start gap-2">
+          <Link href={`/match/${fixture.slug}`} className="block flex-1">
+            <div className="text-xs text-tertiary">
+              {formatKickoff(fixture.kickoffAt)}
+              {showLeague && <> &middot; {fixture.league.name}</>}
             </div>
-          )}
-        </Link>
+            <div className="font-medium text-neutral">{fixture.homeTeam.name}</div>
+            <div className="font-medium text-neutral">{fixture.awayTeam.name}</div>
+            {prediction && <ProbabilitySplitBar p={prediction} />}
+            {(fixture.homeTeam.form || fixture.awayTeam.form) && (
+              <div className="mt-1.5 flex items-center gap-2 text-[10px] text-tertiary">
+                {fixture.homeTeam.form && <FormBadge form={fixture.homeTeam.form} />}
+                {fixture.awayTeam.form && <FormBadge form={fixture.awayTeam.form} />}
+              </div>
+            )}
+          </Link>
+          <StarButton
+            slug={fixture.slug}
+            home={fixture.homeTeam.name}
+            away={fixture.awayTeam.name}
+            kickoffAt={fixture.kickoffAt.toISOString()}
+          />
+        </div>
       </td>
 
       {fixture.result ? (

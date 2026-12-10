@@ -15,6 +15,7 @@ import { AdSlot } from "../../../components/AdSlot";
 import { FixtureTable } from "../../../components/FixtureTable";
 import { TeamName } from "../../../components/TeamName";
 import { FormBadge } from "../../../components/FormBadge";
+import { StarButton } from "../../../components/StarButton";
 import { doubleChance, splitPercents } from "../../../lib/prediction-display";
 
 export const revalidate = 300;
@@ -156,10 +157,18 @@ export default async function MatchPage({ params }: PageProps) {
       </nav>
 
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          <TeamName team={fixture.homeTeam} leagueName={fixture.league.name} /> vs{" "}
-          <TeamName team={fixture.awayTeam} leagueName={fixture.league.name} />
-        </h1>
+        <div className="flex items-start gap-2">
+          <h1 className="flex-1 text-2xl font-semibold tracking-tight">
+            <TeamName team={fixture.homeTeam} leagueName={fixture.league.name} /> vs{" "}
+            <TeamName team={fixture.awayTeam} leagueName={fixture.league.name} />
+          </h1>
+          <StarButton
+            slug={fixture.slug}
+            home={fixture.homeTeam.name}
+            away={fixture.awayTeam.name}
+            kickoffAt={fixture.kickoffAt.toISOString()}
+          />
+        </div>
         <p className="mt-1 text-sm text-zinc-500">
           {fixture.league.name} &middot; {formatKickoff(fixture.kickoffAt)}
         </p>

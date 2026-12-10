@@ -10,6 +10,7 @@ import {
 import { isQuietDay, NEXT_MATCHES_LIMIT } from "../lib/quiet-day";
 import { formatRelativeTime } from "../lib/format";
 import { DayTabs } from "../components/DayTabs";
+import { StarredMatches } from "../components/StarredMatches";
 import { FixtureTable, predictedOutcome, outcomeLabel } from "../components/FixtureTable";
 import { topPercent } from "../lib/prediction-display";
 import { StatsBar, type StatsBarData } from "../components/StatsBar";
@@ -127,6 +128,8 @@ export default async function Home() {
       </Suspense>
 
       <DayTabs activeDate={today} />
+
+      <StarredMatches />
 
       <div>
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-tertiary">Today&apos;s fixtures</h2>
