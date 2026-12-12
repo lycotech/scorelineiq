@@ -1,5 +1,6 @@
 import { prisma } from "@scorelineiq/db";
 import { runJob } from "../lib/job-runner";
+import { chooseStandingsRows, type StandingsRow, type StandingsTable } from "../lib/standings-sync";
 
 const FOOTBALL_DATA_BASE_URL = "https://api.football-data.org/v4";
 
@@ -7,27 +8,31 @@ const FOOTBALL_DATA_BASE_URL = "https://api.football-data.org/v4";
 // us comfortably under that across an arbitrary number of leagues.
 const REQUEST_INTERVAL_MS = 6_500;
 
-interface StandingsRow {
-  team: { id: number };
-  playedGames: number;
-  won: number;
-  draw: number;
-  lost: number;
-  points: number;
-  goalsFor: number;
-  goalsAgainst: number;
-  form: string | null;
-}
-
 interface StandingsResponse {
+  competition?: { type?: string };
   standings: { type: string; table: StandingsRow[] }[];
 }
+
+class StandingsRequestError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
+// 400/404 mean the provider has no standings for this competition (cups,
+// leagues outside the free tier). They fail the same way every day, so they
+// say nothing about whether today's data is complete.
+const isPermanentFailure = (error: unknown) =>
+  error instanceof StandingsRequestError && (error.status === 400 || error.status === 404);
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function fetchStandings(competitionExternalId: string): Promise<StandingsRow[]> {
+async function fetchStandings(competitionExternalId: string): Promise<{ type: string; rows: StandingsRow[] }> {
   const token = process.env.FOOTBALL_DATA_API_TOKEN;
   if (!token) {
     throw new Error("FOOTBALL_DATA_API_TOKEN is not set");
@@ -39,30 +44,60 @@ async function fetchStandings(competitionExternalId: string): Promise<StandingsR
   );
 
   if (!response.ok) {
-    throw new Error(
+    throw new StandingsRequestError(
       `Football-Data.org standings request failed for competition ${competitionExternalId}: ${response.status} ${response.statusText}`,
+      response.status,
     );
   }
 
   const data = (await response.json()) as StandingsResponse;
   const total = data.standings.find((s) => s.type === "TOTAL");
-  return total?.table ?? [];
+  // An unknown type is treated as a cup so it can never override a league table.
+  return { type: data.competition?.type ?? "CUP", rows: total?.table ?? [] };
 }
 
-async function syncLeagueStandings(league: { id: string; externalId: string; name: string }) {
-  let table: StandingsRow[];
-  try {
-    table = await fetchStandings(league.externalId);
-  } catch (error) {
-    console.error(`[sync-teams-and-form] failed to fetch standings for "${league.name}":`, error);
-    return { updated: 0, skipped: 0 };
+async function main() {
+  // Fixed order, so a team in two equal-type tables always resolves the same way.
+  const leagues = (
+    await prisma.league.findMany({ select: { id: true, externalId: true, name: true } })
+  ).sort((x, y) => x.externalId.localeCompare(y.externalId) || x.name.localeCompare(y.name));
+
+  console.log(`[sync-teams-and-form] syncing standings for ${leagues.length} league(s)`);
+
+  const tables: StandingsTable[] = [];
+  let transientFailures = 0;
+
+  for (let i = 0; i < leagues.length; i++) {
+    const league = leagues[i];
+    try {
+      const { type, rows } = await fetchStandings(league.externalId);
+      tables.push({ competitionName: league.name, type, rows });
+      console.log(`[sync-teams-and-form] "${league.name}": ${rows.length} rows (${type})`);
+    } catch (error) {
+      if (!isPermanentFailure(error)) transientFailures += 1;
+      console.error(`[sync-teams-and-form] failed to fetch standings for "${league.name}":`, error);
+    }
+
+    if (i < leagues.length - 1) {
+      await sleep(REQUEST_INTERVAL_MS);
+    }
   }
 
+  // If a table failed for a reason that may be temporary, a team's league
+  // table could be missing today, so cup tables are not allowed to stand in.
+  const includeCups = transientFailures === 0;
+  if (!includeCups) {
+    console.warn(
+      `[sync-teams-and-form] ${transientFailures} standings request(s) failed; ignoring cup tables this run so they cannot overwrite league stats`,
+    );
+  }
+
+  const chosen = chooseStandingsRows(tables, includeCups);
+  const now = new Date();
   let updated = 0;
   let skipped = 0;
-  const now = new Date();
 
-  for (const row of table) {
+  for (const { row, competitionName } of chosen.values()) {
     const result = await prisma.team.updateMany({
       where: { externalId: String(row.team.id) },
       data: {
@@ -81,41 +116,15 @@ async function syncLeagueStandings(league: { id: string; externalId: string; nam
     if (result.count > 0) {
       updated += 1;
     } else {
-      // Team appears in the standings table but hasn't been created by
-      // ingest-fixtures yet (e.g. hasn't had a fixture pulled in the
-      // ingestion window) — skip rather than fabricate a team record
-      // with guessed fields.
+      // The team appears in a standings table but hasn't been created by
+      // ingest-fixtures yet: skip rather than fabricate a team record.
       skipped += 1;
-    }
-  }
-
-  return { updated, skipped };
-}
-
-async function main() {
-  const leagues = await prisma.league.findMany({
-    select: { id: true, externalId: true, name: true },
-  });
-
-  console.log(`[sync-teams-and-form] syncing standings for ${leagues.length} league(s)`);
-
-  let totalUpdated = 0;
-  let totalSkipped = 0;
-
-  for (let i = 0; i < leagues.length; i++) {
-    const league = leagues[i];
-    const { updated, skipped } = await syncLeagueStandings(league);
-    totalUpdated += updated;
-    totalSkipped += skipped;
-    console.log(`[sync-teams-and-form] "${league.name}": ${updated} updated, ${skipped} skipped`);
-
-    if (i < leagues.length - 1) {
-      await sleep(REQUEST_INTERVAL_MS);
+      console.log(`[sync-teams-and-form] no team record for provider id ${row.team.id} (${competitionName})`);
     }
   }
 
   console.log(
-    `[sync-teams-and-form] done: ${totalUpdated} teams updated, ${totalSkipped} skipped across ${leagues.length} league(s)`,
+    `[sync-teams-and-form] done: ${updated} teams updated, ${skipped} skipped, from ${tables.length} of ${leagues.length} table(s)`,
   );
 }
 
