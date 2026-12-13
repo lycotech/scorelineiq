@@ -1,4 +1,5 @@
 import { prisma } from "@scorelineiq/db";
+import { averageGoalsPerGame } from "./league-average";
 import { triggerRevalidate } from "./revalidate";
 import { KickoffPassedError, savePredictionWithSnapshot } from "./snapshots";
 import {
@@ -67,19 +68,20 @@ export async function callPredict(
   return (await response.json()) as PredictResponse;
 }
 
+// The baseline is taken from the teams that actually play in this
+// competition's fixtures, not from Team.leagueId: a team has only one
+// leagueId, so a club in both its domestic league and the Champions League
+// would be missing from one of them.
 export async function leagueAverageGoals(leagueId: string): Promise<number | null> {
   const teams = await prisma.team.findMany({
-    where: { leagueId, played: { gt: 0 } },
+    where: {
+      played: { gt: 0 },
+      OR: [{ homeFixtures: { some: { leagueId } } }, { awayFixtures: { some: { leagueId } } }],
+    },
     select: { goalsFor: true, played: true },
   });
 
-  if (teams.length === 0) return null;
-
-  const totalGoals = teams.reduce((sum, t) => sum + (t.goalsFor ?? 0), 0);
-  const totalPlayed = teams.reduce((sum, t) => sum + (t.played ?? 0), 0);
-  if (totalPlayed === 0) return null;
-
-  return totalGoals / totalPlayed;
+  return averageGoalsPerGame(teams);
 }
 
 export type GeneratePredictionResult =

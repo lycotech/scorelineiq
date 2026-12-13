@@ -71,7 +71,7 @@ async function main() {
     const league = leagues[i];
     try {
       const { type, rows } = await fetchStandings(league.externalId);
-      tables.push({ competitionName: league.name, type, rows });
+      tables.push({ leagueId: league.id, competitionName: league.name, type, rows });
       console.log(`[sync-teams-and-form] "${league.name}": ${rows.length} rows (${type})`);
     } catch (error) {
       if (!isPermanentFailure(error)) transientFailures += 1;
@@ -97,7 +97,7 @@ async function main() {
   let updated = 0;
   let skipped = 0;
 
-  for (const { row, competitionName } of chosen.values()) {
+  for (const { row, leagueId, type, competitionName } of chosen.values()) {
     const result = await prisma.team.updateMany({
       where: { externalId: String(row.team.id) },
       data: {
@@ -110,6 +110,8 @@ async function main() {
         goalsAgainst: row.goalsAgainst,
         form: row.form,
         standingsUpdatedAt: now,
+        // A club's league is its league table, never a cup it also plays in.
+        ...(type === "LEAGUE" ? { leagueId } : {}),
       },
     });
 
