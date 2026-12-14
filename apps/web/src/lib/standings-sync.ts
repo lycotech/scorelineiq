@@ -21,6 +21,7 @@ export interface StandingsRow {
 }
 
 export interface StandingsTable {
+  leagueId: string;
   competitionName: string;
   // Football-Data.org's competition type: "LEAGUE" or "CUP".
   type: string;
@@ -29,6 +30,7 @@ export interface StandingsTable {
 
 export interface ChosenStandingsRow {
   row: StandingsRow;
+  leagueId: string;
   competitionName: string;
   type: string;
 }
@@ -51,7 +53,7 @@ export function chooseStandingsRows(
     for (const row of table.rows) {
       const existing = chosen.get(row.team.id);
       if (existing && (isLeague(existing.type) || !isLeague(table.type))) continue;
-      chosen.set(row.team.id, { row, competitionName: table.competitionName, type: table.type });
+      chosen.set(row.team.id, { row, leagueId: table.leagueId, competitionName: table.competitionName, type: table.type });
     }
   }
 

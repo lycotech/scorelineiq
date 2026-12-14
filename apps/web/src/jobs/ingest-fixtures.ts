@@ -36,9 +36,12 @@ async function upsertTeam(team: FootballDataTeam, leagueId: string) {
       slug: slugify(team.name),
       leagueId,
     },
+    // leagueId is set only when the team is first seen. Updating it here
+    // moved a club between its domestic league and the Champions League
+    // depending on which match was processed last; sync-teams-and-form
+    // keeps it pointing at the club's league table.
     update: {
       name: team.name,
-      leagueId,
     },
   });
 }
