@@ -1,6 +1,5 @@
 import type { AnalysisPost } from "../../lib/analysis";
 
-// DRAFT (publishedAt: null): not shown on the site until a date is set.
 // Figures: the last stored pre-kickoff prediction and the final result for
 // every match that kicked off 8–14 December 2026 (UTC), pulled 15 December
 // 2026 (108 matches, all graded). The weekend leans are the latest stored
@@ -10,7 +9,7 @@ export const weeklyReview20261208: AnalysisPost = {
   title: "Weekly review: 8–14 December 2026",
   description:
     "How ScorelineIQ's model did across 108 matches from 8 to 14 December 2026, compared with simple always-pick rules, the calls that went wrong, how last week's strongest leans turned out, and the strongest model leans for the weekend.",
-  publishedAt: null,
+  publishedAt: "2026-12-15",
   body: `**How the model did across 108 matches, the calls that went wrong, how last week's strongest leans turned out, and the strongest model leans for this weekend.**
 
 Every week we score each prediction we published before kickoff against the final result. Nothing is removed after the fact. This review covers Tuesday 8 to Monday 14 December. Our [previous review](/analysis/weekly-review-2026-12-03-to-09) ended on the 9th, so matches played on the 8th and 9th appear in both.
