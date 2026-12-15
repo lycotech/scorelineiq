@@ -68,6 +68,12 @@ export default function PrivacyPage() {
         Our hosting and network providers, including Cloudflare, log standard technical information such as
         IP address, browser type and pages requested, for security and reliability.
       </p>
+      <p>
+        We also keep our own short-lived server log of page requests (time, page, response status, browser type,
+        referring site and country) to understand how the site is used and to tell real visitors from automated
+        bots. Visitor IP addresses in this log are shortened to their network, so they no longer identify a single
+        connection, and no cookies are stored in it. Older entries are deleted automatically.
+      </p>
 
       <h2 className={H2}>Links to other sites</h2>
       <p>Other websites we link to have their own privacy policies, which we don&apos;t control.</p>

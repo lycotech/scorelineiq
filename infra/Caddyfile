@@ -3,5 +3,43 @@ www.scorelineiq.com {
 }
 
 scorelineiq.com {
+	# Static assets are noise for traffic questions and would dominate the log.
+	@noise path /_next/* /favicon.ico /icon.png /apple-icon.png /icon-512.png
+	log_skip @noise
+
+	# Access log to stderr, i.e. `docker logs` (size-capped in
+	# docker-compose.prod.yml). Privacy: no cookies or auth headers are kept,
+	# and every IP is cut to its network (IPv4 /24, IPv6 /48), which is still
+	# enough to tell bot networks from visitors. Cloudflare sits in front, so
+	# the real visitor address arrives in Cf-Connecting-Ip, and the visitor's
+	# country in Cf-Ipcountry. Summarise with infra/scripts/traffic-report.sh.
+	log {
+		output stderr
+		format filter {
+			wrap json
+			fields {
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				resp_headers>Set-Cookie delete
+				request>remote_ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>client_ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>headers>Cf-Connecting-Ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>headers>X-Forwarded-For ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+			}
+		}
+	}
+
 	reverse_proxy web:3000
 }
