@@ -37,6 +37,14 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: always
+    # Caddy's access log goes to `docker logs`. Docker keeps these forever by
+    # default, which on a small disk is a slow leak, so cap them: 6 files of
+    # up to 25 MB, i.e. at most about 150 MB, oldest dropped first.
+    logging:
+      driver: json-file
+      options:
+        max-size: "25m"
+        max-file: "6"
     ports:
       - "80:80"
       - "443:443"
