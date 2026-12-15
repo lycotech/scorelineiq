@@ -6,7 +6,9 @@ import {
   getOtherUpcomingFixturesInLeague,
   getPreviousMeetings,
   getLeagueOneXTwoAccuracy,
+  getPreKickoffSnapshot,
 } from "../../../lib/queries";
+import { buildMatchRecap } from "../../../lib/match-recap";
 import { summarizeHeadToHead } from "../../../lib/head-to-head";
 import { generateMatchNarrative } from "../../../lib/narrative";
 import { formatKickoff, formatPercent, formatShortDate, toDateParam, formatDateHeading } from "../../../lib/format";
@@ -86,11 +88,23 @@ export default async function MatchPage({ params }: PageProps) {
       )
     : [0, 0, 0];
   const doubleChanceFigures = doubleChance(fixture.prediction?.homeWinProbability ?? 0, fixture.prediction?.drawProbability ?? 0, fixture.prediction?.awayWinProbability ?? 0);
-  const [otherFixtures, meetings, leagueAccuracy] = await Promise.all([
+  const [otherFixtures, meetings, leagueAccuracy, preKickoffSnapshot] = await Promise.all([
     getOtherUpcomingFixturesInLeague(fixture.league.id, fixture.id),
     getPreviousMeetings(fixture.homeTeam.id, fixture.awayTeam.id, fixture.kickoffAt),
     getLeagueOneXTwoAccuracy(fixture.league.id),
+    fixture.result ? getPreKickoffSnapshot(fixture.id, fixture.kickoffAt) : Promise.resolve(null),
   ]);
+  // Only a finished match with a snapshot recorded before kickoff gets a recap.
+  const recap =
+    fixture.result && preKickoffSnapshot
+      ? buildMatchRecap({
+          home: fixture.homeTeam.name,
+          away: fixture.awayTeam.name,
+          snapshot: preKickoffSnapshot,
+          homeScore: fixture.result.homeScore,
+          awayScore: fixture.result.awayScore,
+        })
+      : null;
   const headToHead = summarizeHeadToHead(
     fixture.homeTeam.id,
     meetings.map((m) => ({ homeTeamId: m.homeTeamId, homeScore: m.result.homeScore, awayScore: m.result.awayScore })),
@@ -286,6 +300,43 @@ export default async function MatchPage({ params }: PageProps) {
           ))}
         </div>
       </section>
+
+      {recap && preKickoffSnapshot && (
+        <section>
+          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-primary">Prediction vs result</h2>
+          <p className="mb-3 text-xs text-zinc-500">
+            Compared with the prediction recorded before kickoff on {formatShortDate(preKickoffSnapshot.createdAt)}.
+            Matched {recap.matchedCount} of {recap.totalCount} markets (result, over/under 2.5, both teams to score).
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full min-w-[420px] text-sm">
+              <thead>
+                <tr className="text-left text-xs text-zinc-500">
+                  <th className="py-2 pl-4 pr-2 font-medium">Market</th>
+                  <th className="px-2 py-2 font-medium">Before kickoff</th>
+                  <th className="px-2 py-2 font-medium">Final</th>
+                  <th className="py-2 pl-2 pr-4 text-right font-medium">Matched</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recap.rows.map((row) => (
+                  <tr key={row.market} className="border-t border-border">
+                    <td className="py-2 pl-4 pr-2">{row.market}</td>
+                    <td className="px-2 py-2">{row.forecast}</td>
+                    <td className="px-2 py-2">{row.actual}</td>
+                    <td className="py-2 pl-2 pr-4 text-right font-medium">{row.matched ? "Yes" : "No"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-3 flex flex-col gap-2 text-sm text-zinc-700">
+            {recap.sentences.map((sentence) => (
+              <p key={sentence}>{sentence}</p>
+            ))}
+          </div>
+        </section>
+      )}
 
       {meetings.length > 0 && (
         <section>

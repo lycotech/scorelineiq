@@ -110,6 +110,28 @@ export async function getFixturesAfterDate(date: Date, limit: number) {
   );
 }
 
+// The last snapshot recorded BEFORE kickoff, for the post-match recap. The
+// database guarantees snapshots are pre-kickoff and immutable; the extra
+// filter is belt and braces. Null means no verifiable pre-kickoff prediction
+// exists, and the page then shows no recap.
+export async function getPreKickoffSnapshot(fixtureId: string, kickoffAt: Date) {
+  return prisma.predictionSnapshot.findFirst({
+    where: { fixtureId, createdAt: { lt: kickoffAt } },
+    orderBy: { createdAt: "desc" },
+    select: {
+      createdAt: true,
+      homeWinProbability: true,
+      drawProbability: true,
+      awayWinProbability: true,
+      predictedScoreHome: true,
+      predictedScoreAway: true,
+      over25Probability: true,
+      bttsProbability: true,
+      expectedGoals: true,
+    },
+  });
+}
+
 export async function getLeagueBySlug(slug: string) {
   const league = await prisma.league.findUnique({
     where: { slug },
