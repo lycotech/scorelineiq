@@ -527,8 +527,27 @@ export async function getAllFixtureSlugsForSitemap() {
   });
 }
 
+// Counts match what the league page itself shows (standings rows and
+// upcoming fixtures), so the sitemap and the page's robots tag agree.
 export async function getAllLeagueSlugsForSitemap() {
-  return prisma.league.findMany({ select: { slug: true, updatedAt: true, name: true } });
+  const leagues = await prisma.league.findMany({
+    select: {
+      slug: true,
+      updatedAt: true,
+      name: true,
+      _count: {
+        select: {
+          teams: { where: { played: { not: null } } },
+          fixtures: { where: { kickoffAt: { gte: new Date() }, ...EXCLUDE_RETIRED_FIXTURES } },
+        },
+      },
+    },
+  });
+  return leagues.map(({ _count, ...league }) => ({
+    ...league,
+    teamsWithStats: _count.teams,
+    upcomingFixtures: _count.fixtures,
+  }));
 }
 
 // Brier score / calibration over the verifiable record: for every

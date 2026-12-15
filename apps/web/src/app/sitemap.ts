@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getAllFixtureSlugsForSitemap, getAllLeagueSlugsForSitemap, getAllTeamSlugsForSitemap } from "../lib/queries";
 import { toDateParam } from "../lib/format";
-import { isDateIndexable, isLeagueIndexable, isMatchIndexable } from "../lib/indexing";
+import { isDateIndexable, isLeaguePageIndexable, isMatchIndexable } from "../lib/indexing";
 import { RETIRED_LEAGUE_SLUGS, RETIRED_MATCH_SLUGS } from "../lib/retired-urls";
 import { publishedPosts } from "../lib/analysis";
 import { ALL_POSTS } from "../content/analysis";
@@ -50,7 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       awayPlayed: f.awayTeam.played,
     }),
   );
-  const leagues = allLeagues.filter((l) => !RETIRED_LEAGUE_SLUGS.has(l.slug) && isLeagueIndexable(l.name));
+  const leagues = allLeagues.filter((l) => !RETIRED_LEAGUE_SLUGS.has(l.slug) && isLeaguePageIndexable(l));
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: baseUrl, changeFrequency: "hourly", priority: 1 },

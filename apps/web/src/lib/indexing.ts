@@ -9,6 +9,19 @@ export function isLeagueIndexable(leagueName: string): boolean {
   return !isPlaceholderLeagueName(leagueName);
 }
 
+// A league hub page is worth indexing only if it has a real name AND shows
+// something: a standings table (teams with season stats) or upcoming
+// fixtures. Otherwise it is a heading, a one-line "no fixtures" message and
+// boilerplate. It stays reachable and linked, and drops out of the sitemap;
+// it is indexable again as soon as it has standings or fixtures.
+export function isLeaguePageIndexable(league: {
+  name: string;
+  teamsWithStats: number;
+  upcomingFixtures: number;
+}): boolean {
+  return isLeagueIndexable(league.name) && (league.teamsWithStats > 0 || league.upcomingFixtures > 0);
+}
+
 // A match page needs a real league name, a stored prediction, and season
 // stats for both teams; without them it is a near-empty template.
 export function isMatchIndexable(match: {
