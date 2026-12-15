@@ -27,6 +27,16 @@ COPY . .
 # because both always run `prisma generate` as a separate explicit
 # step before building.
 RUN npx prisma generate --schema packages/db/prisma/schema.prisma
+# Public identifiers (both appear in every page's HTML), not secrets. They
+# must be present at BUILD time as well as at runtime: pages that are
+# prerendered during `next build` (privacy, terms, about, how-it-works,
+# analysis, ...) read them while being built, so without these the Google
+# Analytics and AdSense tags are baked out of exactly those pages. Declared
+# right before the build so the npm install layers above stay cached.
+ARG GA_MEASUREMENT_ID=""
+ARG ADSENSE_CLIENT_ID=""
+ENV GA_MEASUREMENT_ID=$GA_MEASUREMENT_ID
+ENV ADSENSE_CLIENT_ID=$ADSENSE_CLIENT_ID
 RUN npm run build --workspace=web
 
 FROM base AS runner

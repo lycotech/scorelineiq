@@ -36,6 +36,11 @@ services:
     build:
       context: ..
       dockerfile: apps/web/Dockerfile
+      # Same values as the runtime environment below, so prerendered pages
+      # carry the analytics and AdSense tags too (see apps/web/Dockerfile).
+      args:
+        GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
+        ADSENSE_CLIENT_ID: ${ADSENSE_CLIENT_ID:-}
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://scorelineiq:${POSTGRES_PASSWORD:-changeme}@postgres:5432/scorelineiq
