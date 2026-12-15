@@ -110,6 +110,34 @@ export async function getFixturesAfterDate(date: Date, limit: number) {
   );
 }
 
+// A team's finished matches that kicked off before `before`, newest first,
+// from the team's own point of view. Used for venue form on the match page;
+// "before" keeps a finished match's page from counting its own result.
+export async function getTeamMatchesBefore(teamId: string, before: Date) {
+  const fixtures = await prisma.fixture.findMany({
+    where: {
+      OR: [{ homeTeamId: teamId }, { awayTeamId: teamId }],
+      kickoffAt: { lt: before },
+      result: { isNot: null },
+      ...EXCLUDE_RETIRED_FIXTURES,
+    },
+    select: { homeTeamId: true, result: { select: { homeScore: true, awayScore: true } } },
+    orderBy: { kickoffAt: "desc" },
+    take: 60,
+  });
+  return fixtures.flatMap((f) => {
+    if (!f.result) return [];
+    const isHome = f.homeTeamId === teamId;
+    return [
+      {
+        isHome,
+        scored: isHome ? f.result.homeScore : f.result.awayScore,
+        conceded: isHome ? f.result.awayScore : f.result.homeScore,
+      },
+    ];
+  });
+}
+
 // The last snapshot recorded BEFORE kickoff, for the post-match recap. The
 // database guarantees snapshots are pre-kickoff and immutable; the extra
 // filter is belt and braces. Null means no verifiable pre-kickoff prediction
