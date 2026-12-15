@@ -7,7 +7,9 @@ import {
   getPreviousMeetings,
   getLeagueOneXTwoAccuracy,
   getPreKickoffSnapshot,
+  getTeamMatchesBefore,
 } from "../../../lib/queries";
+import { venueFormSentences } from "../../../lib/venue-form";
 import { buildMatchRecap } from "../../../lib/match-recap";
 import { summarizeHeadToHead } from "../../../lib/head-to-head";
 import { generateMatchNarrative } from "../../../lib/narrative";
@@ -79,7 +81,6 @@ export default async function MatchPage({ params }: PageProps) {
   const fixture = await getFixtureBySlug(slug);
   if (!fixture) notFound();
 
-  const narrative = generateMatchNarrative(fixture.homeTeam, fixture.awayTeam, fixture.prediction);
   const matchPercents: [number, number, number] = fixture.prediction
     ? splitPercents(
         fixture.prediction.homeWinProbability,
@@ -88,12 +89,25 @@ export default async function MatchPage({ params }: PageProps) {
       )
     : [0, 0, 0];
   const doubleChanceFigures = doubleChance(fixture.prediction?.homeWinProbability ?? 0, fixture.prediction?.drawProbability ?? 0, fixture.prediction?.awayWinProbability ?? 0);
-  const [otherFixtures, meetings, leagueAccuracy, preKickoffSnapshot] = await Promise.all([
+  const [otherFixtures, meetings, leagueAccuracy, preKickoffSnapshot, homeMatches, awayMatches] = await Promise.all([
     getOtherUpcomingFixturesInLeague(fixture.league.id, fixture.id),
     getPreviousMeetings(fixture.homeTeam.id, fixture.awayTeam.id, fixture.kickoffAt),
     getLeagueOneXTwoAccuracy(fixture.league.id),
     fixture.result ? getPreKickoffSnapshot(fixture.id, fixture.kickoffAt) : Promise.resolve(null),
+    getTeamMatchesBefore(fixture.homeTeam.id, fixture.kickoffAt),
+    getTeamMatchesBefore(fixture.awayTeam.id, fixture.kickoffAt),
   ]);
+  // Venue form comes from matches before this fixture only, so a finished
+  // match's page shows the form going into it, never its own result.
+  const narrative = generateMatchNarrative(
+    fixture.homeTeam,
+    fixture.awayTeam,
+    fixture.prediction,
+    venueFormSentences(
+      { name: fixture.homeTeam.name, matches: homeMatches },
+      { name: fixture.awayTeam.name, matches: awayMatches },
+    ),
+  );
   // Only a finished match with a snapshot recorded before kickoff gets a recap.
   const recap =
     fixture.result && preKickoffSnapshot

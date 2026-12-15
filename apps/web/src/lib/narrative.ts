@@ -206,6 +206,8 @@ export function generateMatchNarrative(
   home: TeamSeasonStats,
   away: TeamSeasonStats,
   prediction?: MatchPrediction | null,
+  // Venue-form sentences (lib/venue-form), already built from stored matches.
+  venueForm: string[] = [],
 ): string[] {
   const sentences = [formSentence(home), formSentence(away)];
 
@@ -217,6 +219,8 @@ export function generateMatchNarrative(
 
   const defense = defenseComparisonSentence(home, away);
   if (defense) sentences.push(defense);
+
+  sentences.push(...venueForm);
 
   if (prediction) {
     sentences.push(modelLeanSentence(prediction, home, away));
