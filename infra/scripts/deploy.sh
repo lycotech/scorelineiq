@@ -43,6 +43,11 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 # the cost is a second or two of downtime. Certificates live in a volume.
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --force-recreate --no-deps caddy
 docker image prune -f
+# Every deploy leaves 1-2 GB of build cache behind; unchecked it grew to ~19 GB
+# and filled the disk to 82%. Dropping anything older than a day keeps the same
+# day's layers warm for the next deploy. Housekeeping must never fail a deploy
+# (set -e would skip the migration below), hence `|| true`.
+docker builder prune -f --filter until=24h || true
 
 cd ..
 
