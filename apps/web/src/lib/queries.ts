@@ -302,9 +302,24 @@ export async function getTeamBySlug(slug: string) {
     ];
   });
 
+  const upcomingWithForm = await withForm(upcoming);
+
+  // The next fixture's opponent, for the "Next match" block. Elo is not in the
+  // fixture list select, so it is fetched on its own.
+  const nextFixture = upcomingWithForm[0];
+  const opponentRef = nextFixture
+    ? nextFixture.homeTeam.id === team.id
+      ? nextFixture.awayTeam
+      : nextFixture.homeTeam
+    : null;
+  const opponentElo = opponentRef
+    ? ((await prisma.team.findUnique({ where: { id: opponentRef.id }, select: { eloRating: true } }))?.eloRating ?? null)
+    : null;
+
   return {
     team,
-    upcoming: await withForm(upcoming),
+    upcoming: upcomingWithForm,
+    opponentElo,
     recent,
     split,
     splitMatchCount: allMatches.length,
