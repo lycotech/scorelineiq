@@ -33,6 +33,11 @@ npm ci
 # after a migration).
 npx prisma generate --schema packages/db/prisma/schema.prisma
 
+# Caddy's access log lives on the host so it outlives the container (it is
+# recreated below on every deploy). Docker would create the directory itself,
+# but root-owned and silently; be explicit.
+mkdir -p /var/log/scorelineiq/caddy
+
 cd infra
 docker compose -f docker-compose.yml -f docker-compose.prod.yml build
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Summarise Caddy's JSON access log (read from stdin) into a traffic report.
 
-Usage (normally through traffic-report.sh):
-    docker logs --since 24h scorelineiq-caddy-1 2>&1 | python3 traffic_report.py
+Usage (normally through traffic-report.sh, which feeds it the log files):
+    cat access.log | python3 traffic_report.py [--since-seconds N]
+
+With --since-seconds, entries older than N seconds are ignored.
 
 Only "handled request" access entries are counted; Caddy's own runtime
 messages are ignored. IPs in the log are already cut to their network
@@ -13,6 +15,7 @@ import collections
 import json
 import re
 import sys
+import time
 from urllib.parse import urlsplit
 
 BOT_PATTERN = re.compile(
@@ -55,6 +58,10 @@ def main():
     bot_names = collections.Counter()
     first = last = None
 
+    cutoff = None
+    if "--since-seconds" in sys.argv:
+        cutoff = time.time() - float(sys.argv[sys.argv.index("--since-seconds") + 1])
+
     for line in sys.stdin:
         line = line.strip()
         if not line.startswith("{"):
@@ -67,6 +74,8 @@ def main():
             continue
         req = entry["request"]
         ts = entry.get("ts")
+        if cutoff is not None and ts is not None and ts < cutoff:
+            continue
         if ts is not None:
             first = ts if first is None else min(first, ts)
             last = ts if last is None else max(last, ts)
@@ -115,7 +124,7 @@ def main():
 
     if total == 0:
         print("No access-log entries found in that window.")
-        print("(The log only starts once the access-log change is deployed.)")
+        print("(The log only starts once the file-based access log is deployed.)")
         return
 
     def pct(n):
