@@ -1,3 +1,38 @@
+# Global options. The default logger also writes access entries for requests
+# that no site block below handles: scanners hitting the server's raw IP, and
+# Caddy's automatic HTTP-to-HTTPS redirects. Those bypass the site-level log
+# filter, so the same privacy filter is applied here too; without it, such
+# entries kept the full client IP and any Cookie/Authorization header.
+{
+	log {
+		output stderr
+		format filter {
+			wrap json
+			fields {
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				resp_headers>Set-Cookie delete
+				request>remote_ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>client_ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>headers>Cf-Connecting-Ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>headers>X-Forwarded-For ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+			}
+		}
+	}
+}
+
 www.scorelineiq.com {
 	redir https://scorelineiq.com{uri} permanent
 }
