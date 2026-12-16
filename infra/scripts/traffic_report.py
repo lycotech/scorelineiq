@@ -19,9 +19,17 @@ BOT_PATTERN = re.compile(
     r"bot|crawl|spider|slurp|bing|facebookexternalhit|headless|python|curl|wget|go-http|"
     r"axios|scrapy|okhttp|java/|libwww|httpclient|node-fetch|undici|preview|monitor|uptime|"
     r"semrush|ahrefs|dotbot|mj12|petal|yandex|baidu|duckduck|gptbot|claude|perplexity|"
-    r"chatgpt|mediapartners|google-|lighthouse|pingdom",
+    r"chatgpt|mediapartners|google-|lighthouse|pingdom|scanner|osint|research|keenable",
     re.I,
 )
+
+
+OWN_HOSTS = {"scorelineiq.com", "www.scorelineiq.com"}
+SEARCH_REFERRER = re.compile(r"google|bing|duckduckgo|yahoo|baidu|yandex|ecosia|qwant|brave", re.I)
+# A network with fewer requests than this in the window looks like an
+# individual visitor; one with more looks like a crawler, office or data
+# centre. A rough proxy, not a head count.
+HEAVY_NETWORK = 30
 
 
 def header(req, name):
@@ -34,9 +42,12 @@ def header(req, name):
 def main():
     total = 0
     by_class = collections.Counter()
+    browser_hits_by_network = collections.Counter()
+    search_referred = 0
     status = collections.Counter()
     days = collections.defaultdict(collections.Counter)
-    networks = {"browser": set(), "bot": set()}
+    networks = {"browser": set(), "bot": set(), "scanner": set()}
+    scanner_paths = collections.Counter()
     browser_paths = collections.Counter()
     bot_paths = collections.Counter()
     countries = collections.Counter()
@@ -61,7 +72,13 @@ def main():
             last = ts if last is None else max(last, ts)
 
         ua = header(req, "User-Agent")
-        kind = "bot" if (not ua or BOT_PATTERN.search(ua)) else "browser"
+        host = req.get("host", "").split(":")[0].lower()
+        if host not in OWN_HOSTS:
+            # Addressed to the raw server IP or another name: scanners and
+            # misrouted requests, not visitors of the site.
+            kind = "scanner"
+        else:
+            kind = "bot" if (not ua or BOT_PATTERN.search(ua)) else "browser"
         net = header(req, "Cf-Connecting-Ip") or req.get("client_ip") or req.get("remote_ip", "")
         path = urlsplit(req.get("uri", "")).path or "/"
         code = entry.get("status", 0)
@@ -75,16 +92,22 @@ def main():
 
             day = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime("%Y-%m-%d")
             days[day][kind] += 1
+        if kind == "scanner":
+            scanner_paths[path] += 1
+            continue
         if kind == "browser":
+            browser_hits_by_network[net] += 1
             browser_paths[path] += 1
             country = header(req, "Cf-Ipcountry")
             if country:
                 countries[country] += 1
             ref = header(req, "Referer")
             if ref:
-                host = urlsplit(ref).netloc.lower()
-                if host and "scorelineiq.com" not in host:
-                    referrers[host] += 1
+                ref_host = urlsplit(ref).netloc.lower()
+                if ref_host and "scorelineiq.com" not in ref_host:
+                    referrers[ref_host] += 1
+                    if SEARCH_REFERRER.search(ref_host):
+                        search_referred += 1
         else:
             bot_paths[path] += 1
             m = BOT_PATTERN.search(ua)
@@ -111,6 +134,18 @@ def main():
         )
     print(f"  browsers: {by_class['browser']} ({pct(by_class['browser'])}) from {len(networks['browser'])} networks")
     print(f"  bots/automated: {by_class['bot']} ({pct(by_class['bot'])}) from {len(networks['bot'])} networks")
+    print(
+        f"  scanners (requests to the raw server IP or another host name): {by_class['scanner']} "
+        f"({pct(by_class['scanner'])}) from {len(networks['scanner'])} networks"
+    )
+    b = by_class["browser"]
+    if b:
+        top5 = sum(n for _, n in browser_hits_by_network.most_common(5))
+        light = sum(n for n in browser_hits_by_network.values() if n < HEAVY_NETWORK)
+        print("\nHow much of the 'browser' traffic looks like real visitors:")
+        print(f"  from the 5 busiest networks: {top5} ({100 * top5 / b:.0f}%)")
+        print(f"  from networks with under {HEAVY_NETWORK} requests: {light} ({100 * light / b:.0f}%)")
+        print(f"  arriving from a search engine: {search_referred} ({100 * search_referred / b:.1f}%)")
     print(f"Status: " + ", ".join(f"{k} {v}" for k, v in sorted(status.items())))
 
     print("\nPer day (browsers / bots):")
@@ -129,6 +164,7 @@ def main():
     top("Referrers (browsers):", referrers)
     top("Bot signatures:", bot_names)
     top("Top pages for bots:", bot_paths, 8)
+    top("Paths scanners ask for:", scanner_paths, 6)
     print(
         "\nNote: user-agent matching is a heuristic. A bot that pretends to be a browser "
         "counts as a browser here."

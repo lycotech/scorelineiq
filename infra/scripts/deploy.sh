@@ -36,6 +36,12 @@ npx prisma generate --schema packages/db/prisma/schema.prisma
 cd infra
 docker compose -f docker-compose.yml -f docker-compose.prod.yml build
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# infra/Caddyfile is mounted into the caddy container as a single file. After a
+# pull git replaces that file, and the container keeps looking at the old copy,
+# so a Caddyfile change would silently not apply (and `caddy reload` would
+# re-read the stale file). Recreating caddy each deploy makes it always apply;
+# the cost is a second or two of downtime. Certificates live in a volume.
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --force-recreate --no-deps caddy
 docker image prune -f
 
 cd ..
