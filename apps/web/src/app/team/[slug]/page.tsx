@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getTeamBySlug } from "../../../lib/queries";
 import { formatShortDate } from "../../../lib/format";
 import { buildTeamSummary, resultLetter } from "../../../lib/team-pages";
+import { buildNextMatch } from "../../../lib/next-match";
 import { FixtureTable } from "../../../components/FixtureTable";
 import { AdSlot } from "../../../components/AdSlot";
 import { ExploreLinks } from "../../../components/ExploreLinks";
@@ -35,7 +36,25 @@ export default async function TeamPage({ params }: PageProps) {
   const data = await getTeamBySlug(slug);
   if (!data) notFound();
 
-  const { team, upcoming, recent, split, splitMatchCount, modelRecord, leagueRank, eloRank, leagueSize, leagueAvgGoalsPerGame } = data;
+  const { team, upcoming, opponentElo, recent, split, splitMatchCount, modelRecord, leagueRank, eloRank, leagueSize, leagueAvgGoalsPerGame } = data;
+
+  const next = upcoming[0] ?? null;
+  const nextIsHome = next ? next.homeTeam.slug === team.slug : false;
+  const nextMatch =
+    next &&
+    buildNextMatch({
+      teamName: team.name,
+      teamElo: team.eloRating,
+      teamForm: nextIsHome ? next.homeTeam.form : next.awayTeam.form,
+      opponentName: nextIsHome ? next.awayTeam.name : next.homeTeam.name,
+      opponentElo,
+      opponentForm: nextIsHome ? next.awayTeam.form : next.homeTeam.form,
+      isHome: nextIsHome,
+      leagueName: next.league.name,
+      sameLeague: next.league.slug === team.league.slug,
+      kickoffAt: next.kickoffAt,
+      prediction: next.prediction,
+    });
 
   const summary = buildTeamSummary({
     name: team.name,
@@ -96,6 +115,22 @@ export default async function TeamPage({ params }: PageProps) {
           {summary.map((sentence) => (
             <p key={sentence}>{sentence}</p>
           ))}
+        </section>
+      )}
+
+      {next && nextMatch && (
+        <section className="rounded-lg border border-border bg-primary-soft/40 p-4">
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-primary">Next match</h2>
+          <div className="flex flex-col gap-2 text-sm text-zinc-700">
+            {nextMatch.map((sentence) => (
+              <p key={sentence}>{sentence}</p>
+            ))}
+          </div>
+          <p className="mt-3 text-sm">
+            <Link href={`/match/${next.slug}`} className="font-medium underline">
+              Full prediction: {next.homeTeam.name} v {next.awayTeam.name}
+            </Link>
+          </p>
         </section>
       )}
 
