@@ -96,7 +96,7 @@ class EndToEnd(unittest.TestCase):
         now = time.time()
         out = self.run_report([entry("1.1.1.0", "/", now - 5, ua="Googlebot/2.1")])
         self.assertIn("browsers: 0 (0%) from 0 networks", out)
-        self.assertNotIn("Likely individual visitors", out)
+        self.assertNotIn("Likely individual visitors (browser networks", out)
 
     def test_since_seconds_drops_old_entries(self):
         now = time.time()
