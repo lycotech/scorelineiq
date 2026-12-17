@@ -1,11 +1,34 @@
-# Global options. The default logger also writes access entries for requests
-# that no site block below handles: scanners hitting the server's raw IP, and
-# Caddy's automatic HTTP-to-HTTPS redirects. Those bypass the site-level log
-# filter, so the same privacy filter is applied here too; without it, such
-# entries kept the full client IP and any Cookie/Authorization header.
+# Global options.
+#
+# Two loggers. The default one keeps Caddy's own runtime messages on stderr
+# (`docker logs`) and is told to leave access entries alone. The `access`
+# logger takes every access entry, including those for requests that no site
+# block below handles (scanners hitting the server's raw IP, and Caddy's
+# automatic HTTP-to-HTTPS redirects), writes them to a file on the host that
+# survives container recreation (deploy.sh recreates caddy each deploy), and
+# applies the privacy filter in ONE place:
+#   - no cookies or auth headers are kept;
+#   - every IP is cut to its network (IPv4 /24, IPv6 /48), still enough to tell
+#     bot networks from visitors.
+# Cloudflare sits in front, so the real visitor address arrives in
+# Cf-Connecting-Ip and the visitor's country in Cf-Ipcountry.
+#
+# Retention: files roll at 50 MiB, at most 10 are kept, and rolled files older
+# than 30 days are deleted (the privacy page says old entries are deleted
+# automatically). The directory is bind-mounted from the host, see
+# docker-compose.prod.yml. Summarise with infra/scripts/traffic-report.sh.
 {
 	log {
 		output stderr
+		exclude http.log.access
+	}
+	log access {
+		include http.log.access
+		output file /var/log/caddy/access.log {
+			roll_size 50MiB
+			roll_keep 10
+			roll_keep_for 720h
+		}
 		format filter {
 			wrap json
 			fields {
@@ -42,39 +65,9 @@ scorelineiq.com {
 	@noise path /_next/* /favicon.ico /icon.png /apple-icon.png /icon-512.png
 	log_skip @noise
 
-	# Access log to stderr, i.e. `docker logs` (size-capped in
-	# docker-compose.prod.yml). Privacy: no cookies or auth headers are kept,
-	# and every IP is cut to its network (IPv4 /24, IPv6 /48), which is still
-	# enough to tell bot networks from visitors. Cloudflare sits in front, so
-	# the real visitor address arrives in Cf-Connecting-Ip, and the visitor's
-	# country in Cf-Ipcountry. Summarise with infra/scripts/traffic-report.sh.
-	log {
-		output stderr
-		format filter {
-			wrap json
-			fields {
-				request>headers>Cookie delete
-				request>headers>Authorization delete
-				resp_headers>Set-Cookie delete
-				request>remote_ip ip_mask {
-					ipv4 24
-					ipv6 48
-				}
-				request>client_ip ip_mask {
-					ipv4 24
-					ipv6 48
-				}
-				request>headers>Cf-Connecting-Ip ip_mask {
-					ipv4 24
-					ipv6 48
-				}
-				request>headers>X-Forwarded-For ip_mask {
-					ipv4 24
-					ipv6 48
-				}
-			}
-		}
-	}
+	# Enable the access log for this site (output, filter and retention are set
+	# in the global options above).
+	log
 
 	reverse_proxy web:3000
 }

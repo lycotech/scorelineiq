@@ -37,9 +37,11 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: always
-    # Caddy's access log goes to `docker logs`. Docker keeps these forever by
-    # default, which on a small disk is a slow leak, so cap them: 6 files of
-    # up to 25 MB, i.e. at most about 150 MB, oldest dropped first.
+    # Caddy's access log is written to a file on the host (see the volume
+    # below and the Caddyfile), so it survives the container being recreated on
+    # every deploy. What reaches `docker logs` is only Caddy's own runtime
+    # messages; Docker keeps those forever by default, which on a small disk is
+    # a slow leak, so cap them: 6 files of up to 25 MB, oldest dropped first.
     logging:
       driver: json-file
       options:
@@ -50,6 +52,7 @@ services:
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /var/log/scorelineiq/caddy:/var/log/caddy
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
