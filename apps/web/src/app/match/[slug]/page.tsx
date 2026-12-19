@@ -21,6 +21,7 @@ import { FixtureTable } from "../../../components/FixtureTable";
 import { TeamName } from "../../../components/TeamName";
 import { FormBadge } from "../../../components/FormBadge";
 import { StarButton } from "../../../components/StarButton";
+import { LocalTime } from "../../../components/LocalTime";
 import { doubleChance, hasLeagueAccuracySample, splitPercents } from "../../../lib/prediction-display";
 
 export const revalidate = 300;
@@ -199,7 +200,8 @@ export default async function MatchPage({ params }: PageProps) {
           />
         </div>
         <p className="mt-1 text-sm text-zinc-500">
-          {fixture.league.name} &middot; {formatKickoff(fixture.kickoffAt)}
+          {fixture.league.name} &middot;{" "}
+          <LocalTime iso={fixture.kickoffAt.toISOString()} utcText={formatKickoff(fixture.kickoffAt)} />
         </p>
       </div>
 
