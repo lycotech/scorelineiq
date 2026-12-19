@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatKickoff, formatPercent } from "../lib/format";
 import { FormBadge } from "./FormBadge";
 import { StarButton } from "./StarButton";
+import { LocalTime } from "./LocalTime";
 import { LEAN_TIER_LABEL, leanTier, splitPercents } from "../lib/prediction-display";
 
 export interface FixtureTableRowData {
@@ -70,7 +71,7 @@ function FixtureRow({ fixture, showLeague }: { fixture: FixtureTableRowData; sho
         <div className="flex items-start gap-2">
           <Link href={`/match/${fixture.slug}`} className="block flex-1">
             <div className="text-xs text-tertiary">
-              {formatKickoff(fixture.kickoffAt)}
+              <LocalTime iso={fixture.kickoffAt.toISOString()} utcText={formatKickoff(fixture.kickoffAt)} />
               {showLeague && <> &middot; {fixture.league.name}</>}
             </div>
             <div className="font-medium text-neutral">{fixture.homeTeam.name}</div>
