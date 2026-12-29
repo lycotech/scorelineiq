@@ -1,17 +1,16 @@
 import type { AnalysisPost } from "../../lib/analysis";
 
-// DRAFT (publishedAt null): hidden until a date is set.
 // Figures: the last stored pre-kickoff prediction and the final result for
 // every match that kicked off 15–21 December 2026 (UTC), pulled 22 December
 // 2026 (67 matches, all graded; the first kicked off on 18 December). The
-// holiday leans are the latest stored predictions as of 22 December.
-// Re-check them before publishing later.
+// leans for 27–30 December are the latest stored predictions, re-pulled on
+// 26 December 2026 before publishing.
 export const weeklyReview20261215: AnalysisPost = {
   slug: "weekly-review-2026-12-15-to-21",
   title: "Weekly review: 15–21 December 2026",
   description:
     "How ScorelineIQ's model did across 67 matches from 15 to 21 December 2026, compared with simple always-pick rules, the calls that went wrong, how last week's strongest leans turned out, and the strongest model leans for the holiday fixtures.",
-  publishedAt: null,
+  publishedAt: "2026-12-26",
   body: `**How the model did across 67 matches, the calls that went wrong, how last week's strongest leans turned out, and the strongest model leans for the holiday fixtures.**
 
 Every week we score each prediction we published before kickoff against the final result. Nothing is removed after the fact. This review covers Tuesday 15 to Monday 21 December. There were no matches in the leagues we track until Friday 18, so every match here was played between Friday 18 and Monday 21 December. Our [previous review](/analysis/weekly-review-2026-12-08-to-14) ended on the 14th, so no match appears in both.
@@ -95,7 +94,7 @@ Every league with at least seven matches this week:
 
 ## How last week's strongest leans turned out
 
-In our previous review we listed the six matches where the model favoured one result most strongly this past weekend. Five went the way of the lean:
+In our previous review we listed the six matches where the model favoured one result most strongly for the weekend of 19 and 20 December. Five went the way of the lean:
 
 | Match | Lean at kickoff | Result |
 |---|---|---|
@@ -110,18 +109,18 @@ The percentages are the last figures stored before kickoff, and they matched the
 
 ## Looking ahead: strongest model leans for the holiday fixtures
 
-There are 26 matches with predictions so far from Saturday 26 to Monday 28 December, with more to be added. These are the six where the model favours one result most strongly. It is a thinner list than usual: only one lean is above 70%, and a strong lean is a statistical estimate, not a certainty, as Elversberg v Hamburger SV showed.
+There are 32 matches with predictions so far from Sunday 27 to Wednesday 30 December, with more to be added. These are the six where the model favours one result most strongly. It is a thinner list than usual: only one lean is above 70%, and a strong lean is a statistical estimate, not a certainty, as Elversberg v Hamburger SV showed.
 
 | Kickoff (UTC) | Match | Home / draw / away | Most likely score |
 |---|---|---|---|
 | Mon 28 Dec, 20:45 | FC Porto v CD Nacional | 83% / 8% / 9% | 3–0 |
-| Sat 26 Dec, 15:00 | Queens Park Rangers v Bristol City | 67% / 20% / 13% | 2–0 |
+| Tue 29 Dec, 19:45 | West Bromwich Albion v Preston North End | 70% / 19% / 11% | 2–0 |
+| Tue 29 Dec, 19:45 | Middlesbrough v Bolton Wanderers | 68% / 17% / 15% | 2–1 |
+| Tue 29 Dec, 19:45 | Norwich City v Charlton Athletic | 64% / 20% / 16% | 2–0 |
 | Sun 27 Dec, 19:00 | Crystal Palace v Arsenal | 18% / 19% / 63% | 0–2 |
-| Sun 27 Dec, 15:30 | CD Santa Clara v CF Estrela da Amadora | 62% / 22% / 16% | 2–0 |
-| Sat 26 Dec, 15:00 | Ipswich Town v Brentford | 19% / 20% / 61% | 0–2 |
-| Sat 26 Dec, 15:00 | Fulham v Brighton & Hove Albion | 17% / 25% / 58% | 0–1 |
+| Tue 29 Dec, 20:45 | Benfica v Sporting CP | 63% / 18% / 19% | 2–1 |
 
-These figures are as of 22 December. Predictions are refreshed as new results come in, so the numbers on each match page can change before kickoff. Each match page has the full breakdown: both teams' recent form, over/under and both-teams-to-score probabilities, and previous meetings. See all of them on [top predictions](/top-predictions), or browse by [over 2.5 goals](/over-2-5-goals) and [both teams to score](/both-teams-to-score).
+These figures are as of 26 December. Predictions are refreshed as new results come in, so the numbers on each match page can change before kickoff. Each match page has the full breakdown: both teams' recent form, over/under and both-teams-to-score probabilities, and previous meetings. See all of them on [top predictions](/top-predictions), or browse by [over 2.5 goals](/over-2-5-goals) and [both teams to score](/both-teams-to-score).
 
 ---
 
