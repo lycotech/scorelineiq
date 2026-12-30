@@ -3,8 +3,8 @@ import type { AnalysisPost } from "../../lib/analysis";
 // Figures: the last stored pre-kickoff prediction and the final result for
 // every match that kicked off 15–21 December 2026 (UTC), pulled 22 December
 // 2026 (67 matches, all graded; the first kicked off on 18 December). The
-// leans for 27–30 December are the latest stored predictions, re-pulled on
-// 26 December 2026 before publishing.
+// leans for 1–4 January are the latest stored predictions, re-pulled on
+// 30 December 2026.
 export const weeklyReview20261215: AnalysisPost = {
   slug: "weekly-review-2026-12-15-to-21",
   title: "Weekly review: 15–21 December 2026",
@@ -109,18 +109,18 @@ The percentages are the last figures stored before kickoff, and they matched the
 
 ## Looking ahead: strongest model leans for the holiday fixtures
 
-There are 32 matches with predictions so far from Sunday 27 to Wednesday 30 December, with more to be added. These are the six where the model favours one result most strongly. It is a thinner list than usual: only one lean is above 70%, and a strong lean is a statistical estimate, not a certainty, as Elversberg v Hamburger SV showed.
+There are 55 matches with predictions so far from Friday 1 to Monday 4 January, with more to be added. These are the six where the model favours one result most strongly. All six are home wins, and a strong lean is a statistical estimate, not a certainty, as Elversberg v Hamburger SV showed.
 
 | Kickoff (UTC) | Match | Home / draw / away | Most likely score |
 |---|---|---|---|
-| Mon 28 Dec, 20:45 | FC Porto v CD Nacional | 83% / 8% / 9% | 3–0 |
-| Tue 29 Dec, 19:45 | West Bromwich Albion v Preston North End | 70% / 19% / 11% | 2–0 |
-| Tue 29 Dec, 19:45 | Middlesbrough v Bolton Wanderers | 68% / 17% / 15% | 2–1 |
-| Tue 29 Dec, 19:45 | Norwich City v Charlton Athletic | 64% / 20% / 16% | 2–0 |
-| Sun 27 Dec, 19:00 | Crystal Palace v Arsenal | 18% / 19% / 63% | 0–2 |
-| Tue 29 Dec, 20:45 | Benfica v Sporting CP | 63% / 18% / 19% | 2–1 |
+| Sun 3 Jan, 15:15 | Real Madrid v Getafe | 86% / 8% / 6% | 3–0 |
+| Sun 3 Jan, 11:30 | Inter v Sassuolo | 84% / 7% / 9% | 4–1 |
+| Sat 2 Jan, 12:30 | Brighton & Hove Albion v Manchester United | 83% / 8% / 9% | 3–0 |
+| Sat 2 Jan, 15:00 | Arsenal v Ipswich Town | 79% / 12% / 9% | 2–0 |
+| Sat 2 Jan, 15:00 | Brentford v Crystal Palace | 76% / 12% / 12% | 3–0 |
+| Sun 3 Jan, 14:00 | Como v Lecce | 76% / 15% / 9% | 2–0 |
 
-These figures are as of 26 December. Predictions are refreshed as new results come in, so the numbers on each match page can change before kickoff. Each match page has the full breakdown: both teams' recent form, over/under and both-teams-to-score probabilities, and previous meetings. See all of them on [top predictions](/top-predictions), or browse by [over 2.5 goals](/over-2-5-goals) and [both teams to score](/both-teams-to-score).
+These figures are as of 30 December. Predictions are refreshed as new results come in, so the numbers on each match page can change before kickoff. Each match page has the full breakdown: both teams' recent form, over/under and both-teams-to-score probabilities, and previous meetings. See all of them on [top predictions](/top-predictions), or browse by [over 2.5 goals](/over-2-5-goals) and [both teams to score](/both-teams-to-score).
 
 ---
 
